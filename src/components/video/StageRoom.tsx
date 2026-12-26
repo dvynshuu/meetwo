@@ -140,9 +140,8 @@ export const StageRoom: React.FC<StageRoomProps> = ({ onOpenSettings }) => {
             top: 54,
             right: 20,
             zIndex: 100,
-            background: 'var(--bg-overlay)',
-            backdropFilter: 'blur(16px)',
-            border: '1px solid var(--border-medium)',
+            background: 'var(--surface-4)',
+            border: '1px solid var(--hairline-strong)',
             borderRadius: 'var(--radius-md)',
             padding: '10px 14px',
             display: 'flex',
@@ -176,7 +175,7 @@ export const StageRoom: React.FC<StageRoomProps> = ({ onOpenSettings }) => {
           className="reconnection-banner"
           style={{
             background: connectionState === 'failed' ? 'var(--danger)' : 'var(--warning)',
-            color: '#ffffff',
+            color: connectionState === 'failed' ? 'var(--on-primary)' : 'var(--warning-ink)',
             padding: '6px 14px',
             fontSize: 12,
             fontWeight: 600,

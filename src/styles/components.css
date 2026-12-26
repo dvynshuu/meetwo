@@ -769,15 +769,14 @@
 
 /* Discord-Style Call Header */
 .video-room-header {
-  height: 48px;
-  min-height: 48px;
+  height: var(--topbar-height);
+  min-height: var(--topbar-height);
   padding: 0 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(14, 18, 27, 0.85);
-  backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--hairline);
   z-index: 25;
 }
 
@@ -937,7 +936,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(14, 18, 27, 0.4);
+  background: var(--surface-1);
 }
 
 .video-chat-body {
@@ -1340,15 +1339,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(18, 20, 26, 0.92);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(250, 166, 26, 0.35);
-  color: #faa61a;
-  padding: 6px 14px;
-  border-radius: 20px;
+  background: var(--surface-4);
+  border: 1px solid var(--warning);
+  color: var(--warning);
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
   font-size: 12px;
   font-weight: 600;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-md);
   z-index: 30;
   max-width: 90%;
   pointer-events: auto;
@@ -1375,18 +1373,17 @@
 }
 
 .video-tile-user-tag {
-  background: rgba(10, 14, 22, 0.76);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(1, 1, 2, 0.86);
+  border: 1px solid var(--hairline-strong);
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 600;
-  color: #FFFFFF;
+  color: var(--ink);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-sm);
   max-width: 85%;
 }
 
@@ -1484,69 +1481,49 @@
   border-color: var(--accent);
 }
 
-/* Discord-Style Floating Video Controls Dock - Only visible on hover or when active */
+/* Always-visible, Grounded Call Controls Dock */
 .video-controls-dock {
   position: absolute;
-  bottom: 22px;
+  bottom: 20px;
   left: 50%;
-  transform: translateX(-50%) translateY(14px);
-  opacity: 0;
+  transform: translateX(-50%);
+  opacity: 0.94;
   pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  background: rgba(15, 19, 28, 0.92);
-  backdrop-filter: blur(0px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 40px;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+  padding: 6px 10px;
+  background: var(--surface-4);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   z-index: 30;
   user-select: none;
-  transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1) 0.15s,
-              transform 0.22s cubic-bezier(0.16, 1, 0.3, 1) 0.15s,
-              backdrop-filter 0.22s ease 0.15s;
-}
-
-/* Hover trigger zone so hovering near the bottom center smoothly reveals controls */
-.video-controls-dock::before {
-  content: '';
-  position: absolute;
-  top: -20px;
-  bottom: -22px;
-  left: -28px;
-  right: -28px;
-  z-index: -1;
+  transition: opacity var(--transition-fast), border-color var(--transition-fast);
 }
 
 .video-controls-dock:hover,
 .video-controls-dock:focus-within,
 .video-controls-dock.dock-active {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
-  backdrop-filter: blur(24px);
-  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-              backdrop-filter 0.2s ease;
-  transition-delay: 0s;
+  border-color: var(--hairline-tertiary);
 }
 
 .dock-split-wrapper {
   display: inline-flex;
   align-items: center;
-  height: 44px;
-  background: rgba(255, 255, 255, 0.07);
-  border-radius: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: all var(--transition-fast);
+  height: 40px;
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
   position: relative;
   box-sizing: border-box;
 }
 
 .dock-split-wrapper:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.14);
-  transform: translateY(-1px);
+  background: var(--surface-3);
+  border-color: var(--hairline-strong);
 }
 
 .dock-split-wrapper.menu-open {
@@ -1781,9 +1758,8 @@
   bottom: 56px;
   left: 0;
   min-width: 250px;
-  background: rgba(27, 34, 48, 0.96);
-  backdrop-filter: blur(16px);
-  border: 1px solid var(--border-medium);
+  background: var(--surface-4);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-md);
   padding: 8px;
   box-shadow: var(--shadow-lg);
@@ -1842,9 +1818,8 @@
   left: 50%;
   transform: translateX(-50%);
   width: 320px;
-  background: rgba(27, 34, 48, 0.96);
-  backdrop-filter: blur(16px);
-  border: 1px solid var(--border-medium);
+  background: var(--surface-4);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-md);
   padding: 14px;
   box-shadow: var(--shadow-lg);
@@ -1976,9 +1951,8 @@
   position: absolute;
   top: -50px;
   right: 18px;
-  background: rgba(27, 34, 48, 0.96);
-  backdrop-filter: blur(16px);
-  border: 1px solid var(--border-medium);
+  background: var(--surface-4);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   padding: 4px 8px;
@@ -2351,7 +2325,7 @@
 }
 
 .reaction-pill.user-reacted {
-  background: rgba(16, 231, 178, 0.12);
+  background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -2518,7 +2492,7 @@
 .command-palette-item.selected {
   background: var(--accent-subtle);
   color: var(--text-primary);
-  border-color: rgba(16, 231, 178, 0.25);
+  border-color: var(--accent-border);
 }
 
 .command-item-category {
@@ -2744,7 +2718,7 @@
 
 .user-popover-banner {
   height: 90px;
-  background: linear-gradient(135deg, #15161c 0%, #0d0e12 100%);
+  background: var(--surface-2);
   border-bottom: 1px solid var(--hairline);
   position: relative;
 }
@@ -3323,7 +3297,7 @@
 .stage-role-pill.host {
   background: var(--accent-subtle);
   color: var(--accent);
-  border: 1px solid rgba(16, 231, 178, 0.25);
+  border: 1px solid var(--accent-border);
 }
 
 .stage-role-pill.speaker {
@@ -3377,7 +3351,7 @@
 
 .stage-listener-chip.self {
   background: var(--accent-subtle);
-  border: 1px solid rgba(16, 231, 178, 0.25);
+  border: 1px solid var(--accent-border);
 }
 
 .listener-name {
@@ -3534,7 +3508,7 @@
 .forum-filter-chip.active {
   background: var(--accent-subtle);
   color: var(--accent);
-  border-color: rgba(16, 231, 178, 0.35);
+  border-color: var(--accent-border);
 }
 
 .forum-posts-grid {
@@ -3610,7 +3584,7 @@
   font-weight: 800;
   color: var(--accent);
   background: var(--accent-subtle);
-  border: 1px solid rgba(16, 231, 178, 0.25);
+  border: 1px solid var(--accent-border);
   padding: 2px 7px;
   border-radius: var(--radius-xs);
   letter-spacing: 0.04em;
@@ -4515,7 +4489,7 @@
 
 .workspace-open-btn:hover {
   background: var(--accent);
-  color: #06090E;
+  color: var(--on-primary);
 }
 
 /* --- Empty Workspace Welcome Card --- */
@@ -4525,8 +4499,8 @@
   align-items: center;
   text-align: center;
   padding: 36px 24px;
-  background: linear-gradient(180deg, var(--bg-surface) 0%, rgba(13, 16, 23, 0.6) 100%);
-  border: 1px dashed var(--border-medium);
+  background: var(--surface-1);
+  border: 1px dashed var(--hairline-strong);
   border-radius: var(--radius-lg);
   max-width: 520px;
   margin: 8px 0;
@@ -4543,7 +4517,7 @@
   justify-content: center;
   margin-bottom: 16px;
   border: 1px solid var(--accent-border);
-  box-shadow: 0 0 24px rgba(16, 231, 178, 0.15);
+  box-shadow: var(--shadow-bevel);
 }
 
 .empty-workspace-title {
@@ -4569,19 +4543,19 @@
   padding: 10px 20px;
   border-radius: var(--radius-sm);
   background: var(--accent);
-  color: #06090E;
+  color: var(--on-primary);
   font-weight: 600;
   font-size: 13px;
   border: none;
   cursor: pointer;
-  transition: all var(--transition-fast);
-  box-shadow: 0 2px 10px rgba(16, 231, 178, 0.25);
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+  box-shadow: var(--shadow-bevel);
 }
 
 .empty-workspace-btn:hover {
-  background: #19ffc6;
+  background: var(--accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(16, 231, 178, 0.4);
+  box-shadow: var(--shadow-md);
 }
 
 .recent-destinations-grid {
@@ -4730,7 +4704,7 @@
 }
 
 .dm-chat-header {
-  height: var(--header-height);
+  height: var(--topbar-height);
   padding: 0 16px;
   display: flex;
   align-items: center;
@@ -4883,7 +4857,7 @@
 }
 
 .friends-top-bar {
-  height: var(--header-height);
+  height: var(--topbar-height);
   border-bottom: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   padding: 0 16px;
@@ -5196,7 +5170,7 @@
 }
 
 .inbox-top-bar {
-  height: var(--header-height);
+  height: var(--topbar-height);
   border-bottom: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   padding: 0 16px;
@@ -6050,7 +6024,7 @@
   top: 0;
   left: 0;
   bottom: 0;
-  background: rgba(16, 231, 178, 0.16);
+  background: var(--accent-soft);
   transition: width 0.3s ease;
   pointer-events: none;
 }
@@ -6848,4 +6822,242 @@
   .workspaces-grid {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* ====================================================================
+   DISCORD-GRADE POLISH: DATE DIVIDERS, LIGHTBOX, AUTHOR LINKS & DOCK
+   ==================================================================== */
+.message-date-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 16px 8px;
+  user-select: none;
+}
+
+.message-date-divider::before,
+.message-date-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.message-date-divider span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-subtle);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.message-author-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.message-author-btn:hover .message-author {
+  text-decoration: underline;
+}
+
+.message-avatar-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 50%;
+  display: inline-flex;
+}
+
+.image-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(1, 1, 2, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: fadeIn 120ms ease-out;
+}
+
+.image-lightbox-content {
+  position: relative;
+  max-width: 92vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.image-lightbox-img {
+  max-width: 100%;
+  max-height: calc(90vh - 52px);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-2xl);
+  object-fit: contain;
+}
+
+.image-lightbox-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface-4);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.collapsed-sidebar-controls {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-top: 1px solid var(--hairline);
+  width: 100%;
+}
+
+.friends-empty-activity {
+  padding: 16px 12px;
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--radius-md);
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-subtle);
+  line-height: 1.5;
+}
+
+.dm-message-row.grouped {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.dm-message-grouped-time {
+  width: 36px;
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--ink-tertiary);
+  text-align: right;
+  opacity: 0;
+  padding-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dm-message-row.grouped:hover .dm-message-grouped-time {
+  opacity: 1;
+}
+
+.dm-call-embedded {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  background: var(--canvas);
+}
+
+.composer-locked-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  color: var(--ink-subtle);
+  font-size: 13px;
+}
+
+.load-earlier-btn {
+  background: var(--surface-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  color: var(--ink-subtle);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.load-earlier-btn:hover {
+  background: var(--surface-3);
+  border-color: var(--hairline-strong);
+  color: var(--ink);
+}
+
+.ping-label,
+.active-call-ping,
+.message-timestamp,
+.grouped-timestamp,
+.tab-count,
+.unread-badge-pill,
+.server-badge-mention,
+.telemetry-item .val {
+  font-variant-numeric: tabular-nums;
+}
+
+.home-dm-filter-wrap {
+  padding: 0 8px 8px;
+}
+
+.home-dm-filter-input {
+  width: 100%;
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.home-dm-filter-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.dock-btn-deafened {
+  background: var(--danger-surface);
+  color: var(--danger);
+}
+
+.action-pill-btn.confirm-delete {
+  color: var(--danger);
+  background: var(--danger-surface);
+  width: auto;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 10px;
+  top: 29px;
+  color: var(--ink-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: var(--radius-xs);
+}
+
+.password-toggle-btn:hover {
+  color: var(--ink);
 }

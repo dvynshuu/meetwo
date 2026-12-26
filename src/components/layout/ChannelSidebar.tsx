@@ -16,6 +16,9 @@ import {
   CheckCheck,
   Settings,
   MicOff,
+  Mic,
+  Headphones,
+  HeadphoneOff,
   Monitor,
 } from 'lucide-react';
 import { useServer } from '../../app/providers/ServerContext';
@@ -84,7 +87,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
   onToggleCollapse,
 }) => {
   const { activeServer, channels, activeChannel, selectChannel, categories } = useServer();
-  const { activeRoomId, participants, leaveVoiceRoom, joinVoiceRoom } = useMedia();
+  const { activeRoomId, participants, isAudioMuted, isDeafened, toggleAudio, toggleDeafen, joinVoiceRoom } = useMedia();
   const { unreadByChannel, markChannelRead, markAllRead } = useInbox();
 
   // Collapsed categories state backed by localStorage
@@ -200,13 +203,102 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
     }
   };
 
+  const renderChannelRow = (chan: Channel) => {
+    const isActive = activeChannel?.id === chan.id;
+    const isCurrentVoice = activeRoomId === chan.id;
+    const unreadState = unreadByChannel[chan.id];
+    const hasUnread = Boolean(unreadState && unreadState.count > 0 && !isActive);
+    const hasMention = Boolean(unreadState && unreadState.hasMention && !isActive);
+
+    return (
+      <div key={chan.id}>
+        <div
+          className={`channel-item ${isActive || isCurrentVoice ? 'active' : ''} ${hasUnread ? 'has-unread' : ''}`}
+          onClick={() => handleChannelClick(chan)}
+          onContextMenu={(e) => handleChannelContextMenu(e, chan)}
+          role="button"
+          tabIndex={0}
+          aria-current={isActive ? 'page' : undefined}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleChannelClick(chan);
+            }
+          }}
+        >
+          {hasUnread && <span className="channel-unread-dot" />}
+          {getChannelIcon(chan.type, chan.name)}
+          <span className={`truncate ${hasUnread ? 'channel-name-unread' : ''}`}>
+            {chan.name}
+          </span>
+
+          {hasMention && (
+            <span className="channel-mention-badge" aria-label="Unread mention">
+              @
+            </span>
+          )}
+
+          {chan.isLocked && (
+            <span className="channel-badge-locked" title="Restricted channel">
+              <Lock size={12} />
+            </span>
+          )}
+          {chan.type === 'stage' && (
+            <span className="channel-badge channel-badge-stage">
+              STAGE
+            </span>
+          )}
+        </div>
+
+        {chan.type === 'voice' && isCurrentVoice && (
+          <VoiceParticipantsList participants={participants} />
+        )}
+      </div>
+    );
+  };
+
   if (isCollapsed) {
     return (
       <aside className="channel-sidebar collapsed" style={{ width: 48, minWidth: 48 }}>
         <div style={{ padding: '10px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-          <button className="icon-btn" onClick={onToggleCollapse} title="Expand Sidebar">
-            <PanelLeft size={16} />
-          </button>
+          <Tooltip content="Expand Sidebar" position="right">
+            <button className="icon-btn" onClick={onToggleCollapse} aria-label="Expand Sidebar">
+              <PanelLeft size={16} />
+            </button>
+          </Tooltip>
+        </div>
+
+        <div className="collapsed-sidebar-controls">
+          <Tooltip content={isAudioMuted ? 'Unmute Mic' : 'Mute Mic'} position="right">
+            <button
+              className={`icon-btn ${isAudioMuted ? 'muted active' : ''}`}
+              onClick={toggleAudio}
+              aria-label={isAudioMuted ? 'Unmute Microphone' : 'Mute Microphone'}
+              style={{ width: 32, height: 32 }}
+            >
+              {isAudioMuted ? <MicOff size={15} style={{ color: 'var(--danger)' }} /> : <Mic size={15} />}
+            </button>
+          </Tooltip>
+          <Tooltip content={isDeafened ? 'Undeafen' : 'Deafen'} position="right">
+            <button
+              className={`icon-btn ${isDeafened ? 'deafened active' : ''}`}
+              onClick={toggleDeafen}
+              aria-label={isDeafened ? 'Undeafen' : 'Deafen'}
+              style={{ width: 32, height: 32 }}
+            >
+              {isDeafened ? <HeadphoneOff size={15} style={{ color: 'var(--danger)' }} /> : <Headphones size={15} />}
+            </button>
+          </Tooltip>
+          <Tooltip content="User Settings" position="right">
+            <button
+              className="icon-btn"
+              onClick={onOpenSettings}
+              aria-label="User Settings"
+              style={{ width: 32, height: 32 }}
+            >
+              <Settings size={15} />
+            </button>
+          </Tooltip>
         </div>
       </aside>
     );
@@ -358,53 +450,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                 {/* Category Channels */}
                 {!isCategoryCollapsed && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    {catChannels.map((chan) => {
-                      const isActive = activeChannel?.id === chan.id;
-                      const isCurrentVoice = activeRoomId === chan.id;
-                      const unreadState = unreadByChannel[chan.id];
-                      const hasUnread = Boolean(unreadState && unreadState.count > 0 && !isActive);
-                      const hasMention = Boolean(unreadState && unreadState.hasMention && !isActive);
-
-                      return (
-                        <div key={chan.id}>
-                          <div
-                            className={`channel-item ${isActive || isCurrentVoice ? 'active' : ''} ${hasUnread ? 'has-unread' : ''}`}
-                            onClick={() => handleChannelClick(chan)}
-                            onContextMenu={(e) => handleChannelContextMenu(e, chan)}
-                          >
-                            {/* Unread dot indicator on left */}
-                            {hasUnread && <span className="channel-unread-dot" />}
-
-                            {getChannelIcon(chan.type, chan.name)}
-                            <span className={`truncate ${hasUnread ? 'channel-name-unread' : ''}`}>
-                              {chan.name}
-                            </span>
-
-                            {hasMention && (
-                              <span className="channel-mention-badge">
-                                @
-                              </span>
-                            )}
-
-                            {chan.isLocked && (
-                              <span className="channel-badge-locked" title="Restricted channel">
-                                <Lock size={12} />
-                              </span>
-                            )}
-                            {chan.type === 'stage' && (
-                              <span className="channel-badge channel-badge-stage">
-                                STAGE
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Show participants inside voice channel */}
-                          {chan.type === 'voice' && isCurrentVoice && (
-                            <VoiceParticipantsList participants={participants} />
-                          )}
-                        </div>
-                      );
-                    })}
+                    {catChannels.map(renderChannelRow)}
                   </div>
                 )}
               </div>
@@ -424,29 +470,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                 <Plus size={13} />
               </button>
             </div>
-            {channels.map((chan) => {
-              const isActive = activeChannel?.id === chan.id;
-              const isCurrentVoice = activeRoomId === chan.id;
-              const unreadState = unreadByChannel[chan.id];
-              const hasUnread = Boolean(unreadState && unreadState.count > 0 && !isActive);
-
-              return (
-                <div key={chan.id}>
-                  <div
-                    className={`channel-item ${isActive || isCurrentVoice ? 'active' : ''} ${hasUnread ? 'has-unread' : ''}`}
-                    onClick={() => handleChannelClick(chan)}
-                    onContextMenu={(e) => handleChannelContextMenu(e, chan)}
-                  >
-                    {hasUnread && <span className="channel-unread-dot" />}
-                    {getChannelIcon(chan.type, chan.name)}
-                    <span className="truncate">{chan.name}</span>
-                  </div>
-                  {chan.type === 'voice' && isCurrentVoice && (
-                    <VoiceParticipantsList participants={participants} />
-                  )}
-                </div>
-              );
-            })}
+            {channels.map(renderChannelRow)}
           </>
         )}
 
@@ -456,29 +480,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
             <div className="channel-category">
               <span>General</span>
             </div>
-            {uncategorizedChannels.map((chan) => {
-              const isActive = activeChannel?.id === chan.id;
-              const isCurrentVoice = activeRoomId === chan.id;
-              const unreadState = unreadByChannel[chan.id];
-              const hasUnread = Boolean(unreadState && unreadState.count > 0 && !isActive);
-
-              return (
-                <div key={chan.id}>
-                  <div
-                    className={`channel-item ${isActive || isCurrentVoice ? 'active' : ''} ${hasUnread ? 'has-unread' : ''}`}
-                    onClick={() => handleChannelClick(chan)}
-                    onContextMenu={(e) => handleChannelContextMenu(e, chan)}
-                  >
-                    {hasUnread && <span className="channel-unread-dot" />}
-                    {getChannelIcon(chan.type, chan.name)}
-                    <span className="truncate">{chan.name}</span>
-                  </div>
-                  {chan.type === 'voice' && isCurrentVoice && (
-                    <VoiceParticipantsList participants={participants} />
-                  )}
-                </div>
-              );
-            })}
+            {uncategorizedChannels.map(renderChannelRow)}
           </div>
         )}
       </div>

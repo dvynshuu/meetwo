@@ -202,21 +202,20 @@ const JUMBO_EMOJI_REGEX =
 export const MarkdownContent: React.FC<MarkdownContentProps> = React.memo(({ content }) => {
   if (!content) return null;
 
-  // Ultra-fast path: plain text without markdown or link syntax
-  // Bypasses all regex engines and array allocations for ~90% of conversational chat messages
-  if (
-    !content.includes('`') &&
-    !content.includes('*') &&
-    !content.includes('_') &&
-    !content.includes('~') &&
-    !content.includes('@') &&
-    !content.includes('>') &&
-    !content.includes('|') &&
-    !content.includes('http') &&
-    !content.includes('\n') &&
-    content.length > 0 &&
-    content.charCodeAt(0) > 127 ? !JUMBO_EMOJI_REGEX.test(content.trim()) : true
-  ) {
+  // Ultra-fast path: plain ASCII text without markdown, mention, or link syntax
+  // Bypasses regex engines and array allocations for ~90% of conversational chat messages
+  const hasSyntax =
+    content.includes('`') ||
+    content.includes('*') ||
+    content.includes('_') ||
+    content.includes('~') ||
+    content.includes('@') ||
+    content.includes('>') ||
+    content.includes('|') ||
+    content.includes('http') ||
+    content.includes('\n');
+
+  if (!hasSyntax && content.length > 0 && (content.charCodeAt(0) <= 127 || !JUMBO_EMOJI_REGEX.test(content.trim()))) {
     return <span className="markdown-line">{content}</span>;
   }
 

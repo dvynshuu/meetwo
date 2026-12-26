@@ -105,6 +105,20 @@ export const HomeSidebar: React.FC<HomeSidebarProps> = ({
           </button>
         </div>
 
+        {/* Inline DM Filter */}
+        {conversations.length > 3 && (
+          <div className="home-dm-filter-wrap">
+            <input
+              type="text"
+              className="home-dm-filter-input"
+              placeholder="Filter conversations..."
+              value={filterQuery}
+              onChange={(e) => setFilterQuery(e.target.value)}
+              aria-label="Filter direct messages"
+            />
+          </div>
+        )}
+
         {/* Conversations List */}
         <div className="dm-conversations-list">
           {filteredConversations.length > 0 ? (

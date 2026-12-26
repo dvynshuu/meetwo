@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { UserStatus } from '../../types';
 
 interface AvatarProps {
@@ -19,6 +19,10 @@ export const Avatar: React.FC<AvatarProps> = ({
   className = '',
 }) => {
   const [imgError, setImgError] = React.useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
 
   const initials = name
     ? name

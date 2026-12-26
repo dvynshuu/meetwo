@@ -28,7 +28,7 @@ export const ServerSidebar: React.FC<ServerSidebarProps> = ({
   onOpenSettings = () => {},
   onOpenChannelBrowser,
 }) => {
-  const { servers, activeServer, selectServer } = useServer();
+  const { servers, activeServer, allChannels, selectServer } = useServer();
   const { totalUnreadDMs } = useDM();
   const { unreadMentionCount, unreadByChannel, markAllRead } = useInbox();
 
@@ -49,13 +49,23 @@ export const ServerSidebar: React.FC<ServerSidebarProps> = ({
     });
   };
 
-  // Check if a server has unread messages
-  const serverHasUnread = (serverId: string) => {
-    // In mockStore, channels have serverId
-    // Check if any unread channel belongs to this server
-    return Object.entries(unreadByChannel).some(([channelId, state]) => {
-      return state.count > 0;
-    });
+  // Compute unread and mention status scoped accurately to each workspace
+  const getServerUnreadStats = (serverId: string) => {
+    let hasUnread = false;
+    let mentionCount = 0;
+
+    for (const [channelId, state] of Object.entries(unreadByChannel)) {
+      if (!state || state.count <= 0) continue;
+      const chan = allChannels.find((c) => c.id === channelId);
+      if (chan && chan.serverId === serverId) {
+        hasUnread = true;
+        if (state.hasMention) {
+          mentionCount += state.count;
+        }
+      }
+    }
+
+    return { hasUnread, mentionCount };
   };
 
   return (
@@ -90,7 +100,8 @@ export const ServerSidebar: React.FC<ServerSidebarProps> = ({
       {/* Workspace items */}
       {servers.map((server) => {
         const isActive = viewMode === 'server' && activeServer?.id === server.id;
-        const hasUnreads = !isActive && serverHasUnread(server.id);
+        const { hasUnread, mentionCount } = getServerUnreadStats(server.id);
+        const hasUnreads = !isActive && hasUnread;
         const initials = server.name
           .split(' ')
           .map((n) => n[0])
@@ -103,11 +114,15 @@ export const ServerSidebar: React.FC<ServerSidebarProps> = ({
             <button
               className={`server-item ${isActive ? 'active' : ''} ${hasUnreads ? 'has-unread' : ''}`}
               onClick={() => {
-                selectServer(server.id);
-                onSelectServer?.(server.id);
+                if (onSelectServer) {
+                  onSelectServer(server.id);
+                } else {
+                  selectServer(server.id);
+                }
               }}
               onContextMenu={(e) => handleServerContextMenu(e, server)}
               aria-label={server.name}
+              aria-current={isActive ? 'true' : undefined}
             >
               <div className="server-indicator" />
               {server.iconUrl ? (
@@ -118,6 +133,11 @@ export const ServerSidebar: React.FC<ServerSidebarProps> = ({
                 />
               ) : (
                 <span>{initials}</span>
+              )}
+              {mentionCount > 0 && (
+                <span className="server-badge-mention" aria-label={`${mentionCount} mentions`}>
+                  {mentionCount > 99 ? '99+' : mentionCount}
+                </span>
               )}
             </button>
           </Tooltip>

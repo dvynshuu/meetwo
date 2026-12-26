@@ -8,10 +8,31 @@ import { Tooltip } from '../ui/Tooltip';
 import { User } from '../../types';
 import { useViewport } from '../../lib/hooks/useViewport';
 import { MarkdownContent } from '../chat/MarkdownContent';
+import { UserProfilePopover } from '../users/UserProfilePopover';
 
 interface DMConversationViewProps {
   conversationId: string;
 }
+
+const formatDMDate = (isoString: string) => {
+  try {
+    const date = new Date(isoString);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const msgDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    const diffDays = Math.round((today - msgDay) / 86400000);
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    return date.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+  } catch {
+    return '';
+  }
+};
+
+const getDMDayKey = (isoString: string) => {
+  const d = new Date(isoString);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
 
 export const DMConversationView: React.FC<DMConversationViewProps> = ({ conversationId }) => {
   const { currentUser } = useAuth();
@@ -19,7 +40,9 @@ export const DMConversationView: React.FC<DMConversationViewProps> = ({ conversa
   const { activeRoomId, joinVoiceRoom, leaveVoiceRoom } = useMedia();
   const { isMobile, isKeyboardOpen } = useViewport();
   const [inputText, setInputText] = useState('');
+  const [showProfilePopover, setShowProfilePopover] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const isCallActive = activeRoomId === `dm-${conversationId}`;
 
@@ -59,9 +82,13 @@ export const DMConversationView: React.FC<DMConversationViewProps> = ({ conversa
     if (!inputText.trim()) return;
     sendDM(conversationId, inputText);
     setInputText('');
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
@@ -113,7 +140,11 @@ export const DMConversationView: React.FC<DMConversationViewProps> = ({ conversa
             </button>
           </Tooltip>
           <Tooltip content="Profile details">
-            <button className="icon-btn" aria-label="Profile">
+            <button
+              className="icon-btn"
+              aria-label="View profile"
+              onClick={() => setShowProfilePopover(true)}
+            >
               <UserIcon size={16} />
             </button>
           </Tooltip>
@@ -139,6 +170,14 @@ export const DMConversationView: React.FC<DMConversationViewProps> = ({ conversa
 
         <div className="dm-messages-list">
           {messages.map((msg, idx) => {
+            const prev = messages[idx - 1];
+            const isNewDay = !prev || getDMDayKey(prev.createdAt) !== getDMDayKey(msg.createdAt);
+            const isGrouped = Boolean(
+              !isNewDay &&
+                prev &&
+                prev.authorId === msg.authorId &&
+                Math.abs(new Date(msg.createdAt).getTime() - new Date(prev.createdAt).getTime()) < 300000
+            );
             const isMe = msg.authorId === currentUser?.id;
             const author = msg.author || (isMe ? currentUser : otherUser);
             const timeStr = new Date(msg.createdAt).toLocaleTimeString([], {
@@ -147,24 +186,37 @@ export const DMConversationView: React.FC<DMConversationViewProps> = ({ conversa
             });
 
             return (
-              <div key={msg.id} className="dm-message-row">
-                <Avatar
-                  src={author?.avatarUrl}
-                  name={author?.displayName || author?.username || 'User'}
-                  size={36}
-                  status={author?.status}
-                  showStatus={false}
-                />
-                <div className="dm-message-content">
-                  <div className="dm-message-meta">
-                    <span className="dm-message-author">{author?.displayName || author?.username}</span>
-                    <span className="dm-message-time">{timeStr}</span>
+              <React.Fragment key={msg.id}>
+                {isNewDay && (
+                  <div className="message-date-divider" role="separator">
+                    <span>{formatDMDate(msg.createdAt)}</span>
                   </div>
-                  <div className="dm-message-body">
-                    <MarkdownContent content={msg.content} />
+                )}
+                <div className={`dm-message-row ${isGrouped ? 'grouped' : ''}`}>
+                  {!isGrouped ? (
+                    <Avatar
+                      src={author?.avatarUrl}
+                      name={author?.displayName || author?.username || 'User'}
+                      size={36}
+                      status={author?.status}
+                      showStatus={false}
+                    />
+                  ) : (
+                    <span className="dm-message-grouped-time">{timeStr}</span>
+                  )}
+                  <div className="dm-message-content">
+                    {!isGrouped && (
+                      <div className="dm-message-meta">
+                        <span className="dm-message-author">{author?.displayName || author?.username}</span>
+                        <span className="dm-message-time">{timeStr}</span>
+                      </div>
+                    )}
+                    <div className="dm-message-body">
+                      <MarkdownContent content={msg.content} />
+                    </div>
                   </div>
                 </div>
-              </div>
+              </React.Fragment>
             );
           })}
           <div ref={messagesEndRef} />
@@ -175,11 +227,16 @@ export const DMConversationView: React.FC<DMConversationViewProps> = ({ conversa
       <footer className="dm-composer-footer">
         <form onSubmit={handleSend} className="dm-composer-form">
           <textarea
+            ref={textareaRef}
             className="dm-composer-input"
             rows={1}
             placeholder={`Message @${otherUser.displayName || otherUser.username}`}
             value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
+            onChange={(e) => {
+              setInputText(e.target.value);
+              e.target.style.height = 'auto';
+              e.target.style.height = `${Math.min(e.target.scrollHeight, 140)}px`;
+            }}
             onKeyDown={handleKeyDown}
             autoFocus={!isMobile}
           />
@@ -194,6 +251,17 @@ export const DMConversationView: React.FC<DMConversationViewProps> = ({ conversa
           </button>
         </form>
       </footer>
+
+      {showProfilePopover && (
+        <UserProfilePopover
+          user={otherUser}
+          onClose={() => setShowProfilePopover(false)}
+          onMention={(username) => {
+            setInputText((prev) => `${prev}@${username} `);
+            textareaRef.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 };

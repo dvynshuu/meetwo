@@ -4,6 +4,7 @@ import { useServer } from '../../app/providers/ServerContext';
 import { useNavigation } from '../../app/providers/NavigationContext';
 import { useDM } from '../../app/providers/DMContext';
 import { useMedia } from '../../app/providers/MediaContext';
+import { useAuth } from '../../app/providers/AuthContext';
 import { NavigationEntry } from '../../types';
 
 interface QuickSwitcherProps {
@@ -36,6 +37,7 @@ export const QuickSwitcher: React.FC<QuickSwitcherProps> = ({
   const { recentDestinations, pushNavigation } = useNavigation();
   const { conversations, friends, startConversationWithUser } = useDM();
   const { joinVoiceRoom } = useMedia();
+  const { currentUser } = useAuth();
 
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -91,8 +93,10 @@ export const QuickSwitcher: React.FC<QuickSwitcherProps> = ({
   });
 
   // Direct Messages & Friends
+  const dmUserIds = new Set<string>();
   conversations.forEach((convo) => {
-    const participant = convo.participants[0] || convo.participants[1];
+    const participant = convo.participants.find((p) => p.id !== currentUser?.id) || convo.participants[0];
+    if (participant?.id) dmUserIds.add(participant.id);
     const name = participant?.displayName || participant?.username || 'User';
     allItems.push({
       id: `dm-${convo.id}`,
@@ -121,7 +125,7 @@ export const QuickSwitcher: React.FC<QuickSwitcherProps> = ({
 
   // Friends not yet in recent conversations
   friends.forEach((f) => {
-    if (!allItems.some((item) => item.title.toLowerCase() === f.user.displayName.toLowerCase())) {
+    if (!dmUserIds.has(f.user.id)) {
       allItems.push({
         id: `friend-${f.id}`,
         type: 'dm',
@@ -242,12 +246,22 @@ export const QuickSwitcher: React.FC<QuickSwitcherProps> = ({
     }
   };
 
+  // Scroll selected keyboard row into view
+  useEffect(() => {
+    if (!isOpen || !listRef.current) return;
+    const selectedEl = listRef.current.querySelector('.quick-switcher-row.selected');
+    selectedEl?.scrollIntoView({ block: 'nearest' });
+  }, [selectedIndex, isOpen]);
+
   if (!isOpen) return null;
 
   return (
     <div className="modal-overlay quick-switcher-backdrop" onClick={onClose}>
       <div
         className="quick-switcher-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Quick Switcher"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >

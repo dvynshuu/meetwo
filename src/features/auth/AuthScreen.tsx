@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../app/providers/AuthContext';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
-import { ShieldCheck, Headphones, Video } from 'lucide-react';
+import { ShieldCheck, Headphones, Video, Eye, EyeOff } from 'lucide-react';
 
 export const AuthScreen: React.FC = () => {
   const { login, signup, error: authError } = useAuth();
@@ -10,6 +10,7 @@ export const AuthScreen: React.FC = () => {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -23,7 +24,17 @@ export const AuthScreen: React.FC = () => {
     }
 
     if (!email.trim()) {
-      setFormError('Email or username is required');
+      setFormError('Email address is required');
+      return;
+    }
+
+    if (!password) {
+      setFormError('Password is required');
+      return;
+    }
+
+    if (isSignUp && password.length < 6) {
+      setFormError('Password must be at least 6 characters');
       return;
     }
 
@@ -56,20 +67,6 @@ export const AuthScreen: React.FC = () => {
         overflow: 'hidden',
       }}
     >
-      {/* Background ambient lighting */}
-      <div
-        style={{
-          position: 'absolute',
-          top: '-15%',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: '600px',
-          height: '400px',
-          background: 'radial-gradient(circle, rgba(16, 231, 178, 0.08) 0%, rgba(10, 12, 16, 0) 70%)',
-          pointerEvents: 'none',
-        }}
-      />
-
       <div
         style={{
           width: '100%',
@@ -183,14 +180,25 @@ export const AuthScreen: React.FC = () => {
               autoFocus={!isSignUp}
             />
 
-            <Input
-              label="Password"
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              helperText={isSignUp ? 'Minimum 6 characters recommended.' : undefined}
-            />
+            <div style={{ position: 'relative' }}>
+              <Input
+                label="Password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                helperText={isSignUp ? 'Minimum 6 characters required.' : undefined}
+                style={{ paddingRight: 36 }}
+              />
+              <button
+                type="button"
+                className="password-toggle-btn"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
 
             <Button
               type="submit"
@@ -262,7 +270,7 @@ export const AuthScreen: React.FC = () => {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <ShieldCheck size={14} style={{ color: 'var(--accent)' }} />
-            <span>End-to-End Secure</span>
+            <span>Encrypted DTLS-SRTP</span>
           </div>
         </div>
       </div>

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Mic, MicOff, Video, VideoOff, PhoneOff, ArrowUpRight, Radio, Volume2, Monitor } from 'lucide-react';
 import { useMedia } from '../../app/providers/MediaContext';
 import { useServer } from '../../app/providers/ServerContext';
+import { useDM } from '../../app/providers/DMContext';
+import { useAuth } from '../../app/providers/AuthContext';
 import { Tooltip } from '../ui/Tooltip';
 import { channelRepository } from '../../lib/repositories';
 
@@ -32,12 +34,26 @@ export const ActiveCallBar: React.FC<ActiveCallBarProps> = ({ onReturnToCall }) 
   } = useMedia();
 
   const { channels, allChannels, selectChannel, selectServer } = useServer();
+  const { conversations, selectConversation } = useDM();
+  const { currentUser } = useAuth();
   const [callMeta, setCallMeta] = useState<ActiveCallMetadata | null>(null);
 
-  // Synchronize and resolve channel & server metadata globally
+  // Synchronize and resolve channel, DM & server metadata globally
   useEffect(() => {
     if (!activeRoomId) {
       setCallMeta(null);
+      return;
+    }
+
+    if (activeRoomId.startsWith('dm-')) {
+      const convoId = activeRoomId.slice(3);
+      const convo = conversations.find((c) => c.id === convoId);
+      const other = convo?.participants.find((p) => p.id !== currentUser?.id) || convo?.participants[0];
+      setCallMeta({
+        channelId: activeRoomId,
+        channelName: other?.displayName || other?.username || 'Direct Call',
+        isStage: false,
+      });
       return;
     }
 
@@ -75,7 +91,7 @@ export const ActiveCallBar: React.FC<ActiveCallBarProps> = ({ onReturnToCall }) 
     return () => {
       isCancelled = true;
     };
-  }, [activeRoomId, channels, allChannels]);
+  }, [activeRoomId, channels, allChannels, conversations, currentUser?.id]);
 
   if (!activeRoomId) return null;
 
@@ -85,11 +101,15 @@ export const ActiveCallBar: React.FC<ActiveCallBarProps> = ({ onReturnToCall }) 
   const rtt = connectionStats?.rtt !== undefined ? Math.round(connectionStats.rtt) : null;
 
   const handleReturn = () => {
-    if (callMeta?.serverId) {
-      selectServer(callMeta.serverId);
-    }
-    if (activeRoomId) {
-      selectChannel(activeRoomId);
+    if (activeRoomId?.startsWith('dm-')) {
+      selectConversation(activeRoomId.slice(3));
+    } else {
+      if (callMeta?.serverId) {
+        selectServer(callMeta.serverId);
+      }
+      if (activeRoomId) {
+        selectChannel(activeRoomId);
+      }
     }
     if (onReturnToCall) {
       onReturnToCall();

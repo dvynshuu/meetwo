@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { User, DMConversation, DMMessage, Friend } from '../../types';
 import { DMService } from '../../lib/services/dmService';
 import { FriendService } from '../../lib/services/friendService';
@@ -31,6 +31,11 @@ export const DMProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   const [dmMessages, setDmMessages] = useState<Record<string, DMMessage[]>>({});
   const [friends, setFriends] = useState<Friend[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const activeConversationIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    activeConversationIdRef.current = activeConversationId;
+  }, [activeConversationId]);
 
   // Load conversations and friends on auth change
   useEffect(() => {
@@ -115,10 +120,11 @@ export const DMProvider: React.FC<{ children: React.ReactNode }> = ({ children }
             if (exists) {
               return prev.map((c) => {
                 if (c.id !== newRow.conversation_id) return c;
+                const isViewing = activeConversationIdRef.current === newRow.conversation_id;
                 return {
                   ...c,
                   lastMessage: incomingMsg,
-                  unreadCount: (c.unreadCount || 0) + 1,
+                  unreadCount: isViewing ? 0 : (c.unreadCount || 0) + 1,
                 };
               });
             }
@@ -263,7 +269,7 @@ export const DMProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         const newFriend: Friend = {
           id: res.user.id,
           user: res.user,
-          status: 'accepted',
+          status: 'pending_sent',
           createdAt: new Date().toISOString(),
         };
         setFriends((prev) => {

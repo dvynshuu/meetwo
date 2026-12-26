@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Volume2, Radio, Mic, MicOff, ArrowUpRight } from 'lucide-react';
+import { Volume2, Radio, Mic, MicOff, PhoneOff, ArrowUpRight } from 'lucide-react';
 import { useMedia } from '../../app/providers/MediaContext';
 import { useServer } from '../../app/providers/ServerContext';
+import { useDM } from '../../app/providers/DMContext';
+import { useAuth } from '../../app/providers/AuthContext';
 import { channelRepository } from '../../lib/repositories';
 
 interface MiniCallBarProps {
@@ -24,6 +26,8 @@ export const MiniCallBar: React.FC<MiniCallBarProps> = ({
   } = useMedia();
 
   const { channels, allChannels, selectChannel, selectServer } = useServer();
+  const { conversations, selectConversation } = useDM();
+  const { currentUser } = useAuth();
   const [channelMeta, setChannelMeta] = useState<{
     name: string;
     isStage: boolean;
@@ -33,6 +37,17 @@ export const MiniCallBar: React.FC<MiniCallBarProps> = ({
   useEffect(() => {
     if (!activeRoomId) {
       setChannelMeta(null);
+      return;
+    }
+
+    if (activeRoomId.startsWith('dm-')) {
+      const convoId = activeRoomId.slice(3);
+      const convo = conversations.find((c) => c.id === convoId);
+      const other = convo?.participants.find((p) => p.id !== currentUser?.id) || convo?.participants[0];
+      setChannelMeta({
+        name: other?.displayName || other?.username || 'Direct Call',
+        isStage: false,
+      });
       return;
     }
 
@@ -57,7 +72,7 @@ export const MiniCallBar: React.FC<MiniCallBarProps> = ({
         });
       }
     });
-  }, [activeRoomId, channels, allChannels]);
+  }, [activeRoomId, channels, allChannels, conversations, currentUser?.id]);
 
   // Only render when connected to a call AND not currently inside the full call view!
   if (!activeRoomId || isFullCallViewActive) {
@@ -68,11 +83,15 @@ export const MiniCallBar: React.FC<MiniCallBarProps> = ({
   const isStage = Boolean(channelMeta?.isStage);
 
   const handleReturn = () => {
-    if (channelMeta?.serverId) {
-      selectServer(channelMeta.serverId);
-    }
-    if (activeRoomId) {
-      selectChannel(activeRoomId);
+    if (activeRoomId?.startsWith('dm-')) {
+      selectConversation(activeRoomId.slice(3));
+    } else {
+      if (channelMeta?.serverId) {
+        selectServer(channelMeta.serverId);
+      }
+      if (activeRoomId) {
+        selectChannel(activeRoomId);
+      }
     }
     onReturnToCall();
   };
@@ -108,6 +127,16 @@ export const MiniCallBar: React.FC<MiniCallBarProps> = ({
           aria-label={isAudioMuted ? 'Unmute microphone' : 'Mute microphone'}
         >
           {isAudioMuted ? <MicOff size={16} /> : <Mic size={16} />}
+        </button>
+
+        {/* Quick Disconnect Button */}
+        <button
+          type="button"
+          className="mobile-mini-call-btn muted"
+          onClick={() => leaveVoiceRoom()}
+          aria-label="Disconnect call"
+        >
+          <PhoneOff size={15} />
         </button>
 
         {/* Return Button */}

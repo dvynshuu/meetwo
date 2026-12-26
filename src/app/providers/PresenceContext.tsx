@@ -67,7 +67,7 @@ export const PresenceProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           if (payload.userId !== currentUser?.id) {
             setTypingMap((prev) => {
               const next = new Map(prev);
-              next.set(payload.userId, {
+              next.set(`${payload.channelId}:${payload.userId}`, {
                 userId: payload.userId,
                 username: payload.username,
                 channelId: payload.channelId,
@@ -100,7 +100,7 @@ export const PresenceProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           if (payload.userId !== currentUser?.id) {
             setTypingMap((prev) => {
               const next = new Map(prev);
-              next.set(payload.userId, {
+              next.set(`${payload.channelId}:${payload.userId}`, {
                 userId: payload.userId,
                 username: payload.username,
                 channelId: payload.channelId,
@@ -144,7 +144,11 @@ export const PresenceProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (userId === currentUser?.id) {
         return currentUser.status || 'online';
       }
-      return userStatuses.get(userId) || 'online';
+      if (!isSupabaseConfigured) {
+        // Local/demo mode does not run live presence heartbeats
+        return userStatuses.get(userId) || 'online';
+      }
+      return userStatuses.get(userId) || 'offline';
     },
     [currentUser, userStatuses]
   );

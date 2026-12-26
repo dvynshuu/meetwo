@@ -10,8 +10,10 @@ interface InboxViewProps {
 }
 
 export const InboxView: React.FC<InboxViewProps> = ({ onNavigateToChannel }) => {
-  const { inboxItems, markRead, markAllRead } = useInbox();
+  const { inboxItems, markRead, markAllRead, totalUnreadCount } = useInbox();
   const [filter, setFilter] = useState<'mentions' | 'unreads' | 'all'>('mentions');
+
+  const mentionsCount = inboxItems.filter((i) => !i.isRead && (i.type === 'mention' || i.type === 'reply')).length;
 
   const filteredItems = inboxItems.filter((item) => {
     if (filter === 'mentions') return item.type === 'mention' || item.type === 'reply';
@@ -38,13 +40,13 @@ export const InboxView: React.FC<InboxViewProps> = ({ onNavigateToChannel }) => 
             className={`inbox-tab-btn ${filter === 'mentions' ? 'active' : ''}`}
             onClick={() => setFilter('mentions')}
           >
-            Mentions
+            Mentions {mentionsCount > 0 && <span className="tab-count">{mentionsCount}</span>}
           </button>
           <button
             className={`inbox-tab-btn ${filter === 'unreads' ? 'active' : ''}`}
             onClick={() => setFilter('unreads')}
           >
-            Unreads
+            Unreads {totalUnreadCount > 0 && <span className="tab-count">{totalUnreadCount}</span>}
           </button>
           <button
             className={`inbox-tab-btn ${filter === 'all' ? 'active' : ''}`}
@@ -55,8 +57,13 @@ export const InboxView: React.FC<InboxViewProps> = ({ onNavigateToChannel }) => 
         </div>
 
         <div className="inbox-actions">
-          <Tooltip content="Mark all as read">
-            <button className="inbox-mark-all-btn" onClick={markAllRead}>
+          <Tooltip content={totalUnreadCount > 0 ? 'Mark all as read' : 'No unread notifications'}>
+            <button
+              className="inbox-mark-all-btn"
+              onClick={markAllRead}
+              disabled={totalUnreadCount === 0}
+              style={totalUnreadCount === 0 ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+            >
               <CheckCheck size={16} />
               <span>Mark All as Read</span>
             </button>
@@ -81,6 +88,14 @@ export const InboxView: React.FC<InboxViewProps> = ({ onNavigateToChannel }) => 
                   key={item.id}
                   className={`inbox-item-card ${!item.isRead ? 'unread-item' : ''}`}
                   onClick={() => handleJump(item)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleJump(item);
+                    }
+                  }}
                 >
                   <div className="inbox-item-header">
                     <div className="inbox-item-context">

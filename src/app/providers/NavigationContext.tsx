@@ -40,18 +40,18 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [recentDestinations]);
 
   const pushNavigation = useCallback((entry: NavigationEntry) => {
-    // 1. Update history
+    // 1. Update history and keep currentIndex strictly in sync with nextHistory length
     setHistory((prev) => {
-      // Truncate any forward history if we are currently mid-stack
-      const nextHistory = prev.slice(0, currentIndex + 1);
-      // Avoid consecutive duplicate
+      const clampedIndex = Math.min(Math.max(currentIndex, -1), prev.length - 1);
+      const nextHistory = prev.slice(0, clampedIndex + 1);
       const last = nextHistory[nextHistory.length - 1];
       if (last && last.id === entry.id && last.type === entry.type) {
         return nextHistory;
       }
-      return [...nextHistory, entry];
+      const updated = [...nextHistory, entry];
+      setCurrentIndex(updated.length - 1);
+      return updated;
     });
-    setCurrentIndex((prev) => prev + 1);
 
     // 2. Update recent destinations (deduplicate and put at front)
     setRecentDestinations((prev) => {

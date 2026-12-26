@@ -89,7 +89,8 @@ async function createLiveKitJwt(
 function getCorsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('Origin') || '';
   const isAllowedOrigin =
-    origin.endsWith('meetwo.pages.dev') ||
+    origin === 'https://meetwo.pages.dev' ||
+    /^https:\/\/[a-z0-9-]+\.meetwo\.pages\.dev$/i.test(origin) ||
     origin.startsWith('http://localhost:') ||
     origin.startsWith('http://127.0.0.1:');
 
@@ -215,8 +216,23 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     };
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(roomId);
+    const dmMatch = roomId.match(/^dm-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
 
-    if (isUuid) {
+    if (dmMatch) {
+      const convoId = dmMatch[1];
+      const dmRes = await fetch(
+        `${supabaseUrl}/rest/v1/dm_participants?conversation_id=eq.${convoId}&user_id=eq.${authenticatedUserId}&select=conversation_id`,
+        { headers: dbHeaders }
+      );
+      const dmParts: any[] = dmRes.ok ? await dmRes.json() : [];
+
+      if (dmParts.length === 0) {
+        return new Response(
+          JSON.stringify({ error: 'FORBIDDEN: User is not an authorized participant of this DM call.' }),
+          { status: 403, headers: corsHeaders }
+        );
+      }
+    } else if (isUuid) {
       // Check if room is a Channel
       const chanRes = await fetch(
         `${supabaseUrl}/rest/v1/channels?id=eq.${roomId}&select=id,server_id,type`,
@@ -297,6 +313,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           }
         }
       }
+    } else {
+      return new Response(
+        JSON.stringify({ error: 'INVALID_ROOM: Room identifier format is not allowed.' }),
+        { status: 400, headers: corsHeaders }
+      );
     }
 
     // 3. Generate signed, scoped LiveKit JWT

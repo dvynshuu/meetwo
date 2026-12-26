@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useMedia } from '../../app/providers/MediaContext';
 import { useServer } from '../../app/providers/ServerContext';
+import { useDM } from '../../app/providers/DMContext';
+import { useAuth } from '../../app/providers/AuthContext';
 import { VideoGrid } from './VideoGrid';
 import { VideoControls } from './VideoControls';
 import { ChatContainer } from '../chat/ChatContainer';
@@ -39,6 +41,17 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ onOpenSettings }) => {
     dismissDeviceNotification,
   } = useMedia();
   const { activeChannel } = useServer();
+  const { conversations } = useDM();
+  const { currentUser } = useAuth();
+  const roomContainerRef = useRef<HTMLDivElement>(null);
+
+  const isDmCall = Boolean(activeRoomId && activeRoomId.startsWith('dm-'));
+  const dmConversationId = isDmCall ? activeRoomId!.slice(3) : null;
+  const dmConversation = dmConversationId ? conversations.find((c) => c.id === dmConversationId) : null;
+  const dmOtherUser = dmConversation?.participants.find((p) => p.id !== currentUser?.id) || dmConversation?.participants[0];
+  const roomTitle = isDmCall
+    ? dmOtherUser?.displayName || dmOtherUser?.username || 'Direct Call'
+    : activeChannel?.name || 'Voice Room';
 
   const [isNoticeDismissed, setIsNoticeDismissed] = useState(() => {
     try {
@@ -77,7 +90,7 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ onOpenSettings }) => {
   }, []);
 
   const toggleRoomFullscreen = () => {
-    const container = document.querySelector('.video-room-container') as HTMLElement;
+    const container = roomContainerRef.current;
     if (!document.fullscreenElement) {
       container?.requestFullscreen?.().catch(() => {
         document.documentElement.requestFullscreen?.().catch(() => {});
@@ -181,7 +194,7 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ onOpenSettings }) => {
   }
 
   return (
-    <div className={`video-room-container ${isChatOpen ? 'with-chat' : ''}`}>
+    <div ref={roomContainerRef} className={`video-room-container ${isChatOpen && !isDmCall ? 'with-chat' : ''}`}>
       {/* Real-time Call Emoji Reaction Bursts */}
       <ReactionBurstOverlay />
 
@@ -229,7 +242,7 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ onOpenSettings }) => {
           className="reconnection-banner"
           style={{
             background: connectionState === 'failed' ? 'var(--danger)' : 'var(--warning)',
-            color: '#ffffff',
+            color: connectionState === 'failed' ? 'var(--on-primary)' : 'var(--warning-ink)',
             padding: '6px 14px',
             fontSize: 12,
             fontWeight: 600,
@@ -294,7 +307,7 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ onOpenSettings }) => {
             <Volume2 size={16} />
           </div>
           <span className="voice-channel-header-name truncate">
-            {activeChannel?.name || 'Voice Room'}
+            {roomTitle}
           </span>
           <span className="voice-participant-chip">
             <Users size={12} />
@@ -315,17 +328,19 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ onOpenSettings }) => {
             </button>
           </Tooltip>
 
-          {/* In-Call Text Chat Toggle (Discord Voice Chat) */}
-          <Tooltip content={isChatOpen ? 'Hide Text Chat' : 'Show Text Chat'} position="bottom">
-            <button
-              type="button"
-              className={`video-header-btn ${isChatOpen ? 'active' : ''}`}
-              onClick={() => setIsChatOpen((prev) => !prev)}
-              aria-label="Toggle Text Chat"
-            >
-              <MessageSquare size={16} />
-            </button>
-          </Tooltip>
+          {/* In-Call Text Chat Toggle (Server voice channels) */}
+          {!isDmCall && (
+            <Tooltip content={isChatOpen ? 'Hide Text Chat' : 'Show Text Chat'} position="bottom">
+              <button
+                type="button"
+                className={`video-header-btn ${isChatOpen ? 'active' : ''}`}
+                onClick={() => setIsChatOpen((prev) => !prev)}
+                aria-label="Toggle Text Chat"
+              >
+                <MessageSquare size={16} />
+              </button>
+            </Tooltip>
+          )}
 
           {/* Connection Health Badge & Popover */}
           <div style={{ position: 'relative' }} ref={statsRef}>
@@ -370,30 +385,30 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ onOpenSettings }) => {
                 <div className="telemetry-grid">
                   <div className="telemetry-item">
                     <span className="label">ROUND-TRIP</span>
-                    <span className="val" style={{ color: qualityColor }}>
-                      {connectionStats.rtt !== undefined ? `${connectionStats.rtt} ms` : '24 ms'}
+                    <span className="val tabular-nums" style={{ color: qualityColor }}>
+                      {connectionStats.rtt !== undefined ? `${Math.round(connectionStats.rtt)} ms` : '—'}
                     </span>
                   </div>
                   <div className="telemetry-item">
                     <span className="label">PACKET LOSS</span>
-                    <span className="val">
-                      {connectionStats.packetLoss !== undefined ? `${connectionStats.packetLoss}%` : '0%'}
+                    <span className="val tabular-nums">
+                      {connectionStats.packetLoss !== undefined ? `${connectionStats.packetLoss}%` : '—'}
                     </span>
                   </div>
                   <div className="telemetry-item">
                     <span className="label">JITTER</span>
-                    <span className="val">
-                      {connectionStats.jitter !== undefined ? `${connectionStats.jitter} ms` : '1 ms'}
+                    <span className="val tabular-nums">
+                      {connectionStats.jitter !== undefined ? `${connectionStats.jitter} ms` : '—'}
                     </span>
                   </div>
                   <div className="telemetry-item">
                     <span className="label">BITRATE</span>
-                    <span className="val">
+                    <span className="val tabular-nums">
                       {connectionStats.bitrate !== undefined
                         ? connectionStats.bitrate >= 1000
                           ? `${(connectionStats.bitrate / 1000).toFixed(1)} Mbps`
-                          : `${connectionStats.bitrate} kbps`
-                        : '1.2 Mbps'}
+                          : `${Math.round(connectionStats.bitrate)} kbps`
+                        : '—'}
                     </span>
                   </div>
                 </div>
@@ -425,8 +440,8 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ onOpenSettings }) => {
           <VideoControls onOpenSettings={onOpenSettings} />
         </div>
 
-        {/* In-Call Text Chat: Mobile BottomSheet or Desktop Side Drawer */}
-        {isMobile ? (
+        {/* In-Call Text Chat: Mobile BottomSheet or Desktop Side Drawer (server channels) */}
+        {!isDmCall && (isMobile ? (
           <BottomSheet
             isOpen={isChatOpen}
             onClose={() => setIsChatOpen(false)}
@@ -462,7 +477,7 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ onOpenSettings }) => {
               </div>
             </aside>
           )
-        )}
+        ))}
       </div>
     </div>
   );

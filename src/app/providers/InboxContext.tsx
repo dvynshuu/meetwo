@@ -161,9 +161,14 @@ export const InboxProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return next;
       });
 
-      setInboxItems((prev) =>
-        prev.map((item) => (item.channelId === channelId ? { ...item, isRead: true } : item))
-      );
+      setInboxItems((prev) => {
+        prev.forEach((item) => {
+          if (item.channelId === channelId && !item.isRead) {
+            NotificationService.markAsRead(item.id).catch(() => {});
+          }
+        });
+        return prev.map((item) => (item.channelId === channelId ? { ...item, isRead: true } : item));
+      });
 
       if (currentUser) {
         ReadStateService.markAsRead(currentUser.id, { channelId });

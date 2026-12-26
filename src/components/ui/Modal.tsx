@@ -38,6 +38,9 @@ export const Modal: React.FC<ModalProps> = ({
     <div className="modal-overlay" onClick={onClose}>
       <div
         className="modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         style={{ maxWidth, width: '100%' }}
         onClick={(e) => e.stopPropagation()}
       >

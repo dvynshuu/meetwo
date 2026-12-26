@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { Send, Plus, Smile, X, CornerDownRight, File, Loader2, AtSign } from 'lucide-react';
+import { Send, Plus, Smile, X, CornerDownRight, File, Loader2, Lock } from 'lucide-react';
 import { useChat } from '../../app/providers/ChatContext';
 import { usePresence } from '../../app/providers/PresenceContext';
 import { useServer } from '../../app/providers/ServerContext';
@@ -9,10 +9,9 @@ import { Attachment, ServerMember } from '../../types';
 import { useViewport } from '../../lib/hooks/useViewport';
 import { Tooltip } from '../ui/Tooltip';
 import { Avatar } from '../ui/Avatar';
-import { soundEffects } from '../../lib/utils/soundEffects';
 
 export const MessageComposer: React.FC = () => {
-  const { sendMessage, replyingTo, setReplyingTo } = useChat();
+  const { messages, sendMessage, replyingTo, setReplyingTo } = useChat();
   const { sendTyping } = usePresence();
   const { activeChannel, members } = useServer();
   const { currentUser } = useAuth();
@@ -40,11 +39,38 @@ export const MessageComposer: React.FC = () => {
     }
   }, [activeChannel?.id, isMobile]);
 
-  // Compute matching members for @mention autocomplete
-  const filteredMembers = useMemo(() => {
+  // Listen for external mention insertion (from MemberList or MessageItem profile popovers)
+  useEffect(() => {
+    const handleInsertMention = (e: Event) => {
+      const username = (e as CustomEvent<{ username?: string }>).detail?.username;
+      if (!username) return;
+      setContent((prev) => (prev && !prev.endsWith(' ') ? `${prev} @${username} ` : `${prev}@${username} `));
+      textareaRef.current?.focus();
+    };
+    window.addEventListener('meetwo:insert-mention', handleInsertMention);
+    return () => window.removeEventListener('meetwo:insert-mention', handleInsertMention);
+  }, []);
+
+  // Compute matching members + special mentions for @mention autocomplete
+  type MentionOption = {
+    key: string;
+    label: string;
+    sub: string;
+    isSpecial: boolean;
+    username?: string;
+    avatarUrl?: string;
+    member?: ServerMember;
+  };
+
+  const filteredMentions = useMemo<MentionOption[]>(() => {
     if (mentionQuery === null) return [];
     const q = mentionQuery.toLowerCase();
-    return members
+    const special: MentionOption[] = [
+      { key: 'everyone', label: 'everyone', sub: 'Notify everyone in this channel', isSpecial: true },
+      { key: 'here', label: 'here', sub: 'Notify online members', isSpecial: true },
+    ].filter((s) => s.label.includes(q));
+
+    const matchedMembers: MentionOption[] = members
       .filter((m) => {
         const u = m.user;
         if (!u) return false;
@@ -53,7 +79,18 @@ export const MessageComposer: React.FC = () => {
           u.displayName.toLowerCase().includes(q)
         );
       })
-      .slice(0, 6);
+      .slice(0, 5)
+      .map((m) => ({
+        key: m.userId,
+        label: m.user!.displayName || m.user!.username,
+        sub: `@${m.user!.username}`,
+        username: m.user!.username,
+        avatarUrl: m.user!.avatarUrl,
+        isSpecial: false,
+        member: m,
+      }));
+
+    return [...matchedMembers, ...special].slice(0, 6);
   }, [mentionQuery, members]);
 
   // Unified file upload processor
@@ -89,8 +126,6 @@ export const MessageComposer: React.FC = () => {
       attachments.length > 0 ? attachments : undefined
     );
 
-    soundEffects.playMessageSent();
-
     setContent('');
     setAttachments([]);
     setUploadError(null);
@@ -112,9 +147,7 @@ export const MessageComposer: React.FC = () => {
     }
   };
 
-  const selectMention = useCallback((member: ServerMember) => {
-    if (!member.user) return;
-    const username = member.user.username;
+  const insertMentionUsername = useCallback((username: string) => {
     const cursorPos = textareaRef.current?.selectionStart ?? content.length;
     const textBefore = content.slice(0, cursorPos);
     const textAfter = content.slice(cursorPos);
@@ -137,25 +170,40 @@ export const MessageComposer: React.FC = () => {
   }, [content]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (filteredMembers.length > 0) {
+    if (e.nativeEvent.isComposing) return;
+
+    if (filteredMentions.length > 0) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setMentionIndex((prev) => (prev + 1) % filteredMembers.length);
+        setMentionIndex((prev) => (prev + 1) % filteredMentions.length);
         return;
       }
       if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setMentionIndex((prev) => (prev - 1 + filteredMembers.length) % filteredMembers.length);
+        setMentionIndex((prev) => (prev - 1 + filteredMentions.length) % filteredMentions.length);
         return;
       }
       if (e.key === 'Enter' || e.key === 'Tab') {
         e.preventDefault();
-        selectMention(filteredMembers[mentionIndex]);
+        const picked = filteredMentions[mentionIndex];
+        if (picked) {
+          insertMentionUsername(picked.isSpecial ? picked.label : picked.username!);
+        }
         return;
       }
       if (e.key === 'Escape') {
         e.preventDefault();
         setMentionQuery(null);
+        return;
+      }
+    }
+
+    // Discord muscle memory: Up arrow in empty composer opens inline editor on last own message
+    if (e.key === 'ArrowUp' && !content && currentUser) {
+      const lastOwn = [...messages].reverse().find((m) => m.authorId === currentUser.id && !m.isOptimistic);
+      if (lastOwn) {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('meetwo:edit-message', { detail: { messageId: lastOwn.id } }));
         return;
       }
     }
@@ -250,13 +298,24 @@ export const MessageComposer: React.FC = () => {
         setMentionQuery(null);
       }
     };
-    if (showEmojiPicker) {
+    if (showEmojiPicker || mentionQuery !== null) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [showEmojiPicker]);
+  }, [showEmojiPicker, mentionQuery]);
+
+  if (activeChannel?.isLocked) {
+    return (
+      <div className="composer-container">
+        <div className="composer-locked-notice">
+          <Lock size={14} />
+          <span>You do not have permission to send messages in #{activeChannel.name}.</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="composer-container">
@@ -339,27 +398,30 @@ export const MessageComposer: React.FC = () => {
         />
 
         {/* Discord-style @Mention Autocomplete Popover */}
-        {filteredMembers.length > 0 && (
+        {filteredMentions.length > 0 && (
           <div className="composer-mention-popover" ref={mentionPopoverRef} role="listbox">
             <div style={{ padding: '4px 8px', fontSize: 10, fontWeight: 700, color: 'var(--text-dim)', letterSpacing: '0.04em' }}>
-              MEMBERS MATCHING @{mentionQuery}
+              MENTIONS MATCHING @{mentionQuery}
             </div>
-            {filteredMembers.map((m, idx) => {
-              const u = m.user!;
+            {filteredMentions.map((item, idx) => {
               const isSelected = idx === mentionIndex;
               return (
                 <button
-                  key={m.userId}
+                  key={item.key}
                   type="button"
                   className={`mention-popover-item ${isSelected ? 'active' : ''}`}
-                  onClick={() => selectMention(m)}
+                  onClick={() => insertMentionUsername(item.isSpecial ? item.label : item.username!)}
                   role="option"
                   aria-selected={isSelected}
                 >
-                  <Avatar src={u.avatarUrl} name={u.displayName || u.username} size={22} />
+                  {item.isSpecial ? (
+                    <span style={{ width: 22, height: 22, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 4, background: 'var(--accent-soft)', color: 'var(--accent)', fontWeight: 700, fontSize: 12 }}>@</span>
+                  ) : (
+                    <Avatar src={item.avatarUrl} name={item.label} size={22} />
+                  )}
                   <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
-                    <span className="mention-popover-name truncate">{u.displayName || u.username}</span>
-                    <span className="mention-popover-tag truncate">@{u.username}</span>
+                    <span className="mention-popover-name truncate">{item.isSpecial ? `@${item.label}` : item.label}</span>
+                    <span className="mention-popover-tag truncate">{item.sub}</span>
                   </div>
                 </button>
               );

@@ -26,10 +26,36 @@ export const ChatContainer: React.FC<ChatContainerProps> = () => {
   const [visibleLimit, setVisibleLimit] = useState(60);
   const prevMessageCountRef = useRef(messages.length);
 
-  // Reset windowing limit when channel changes
+  // Reset windowing limit & scroll to bottom when channel changes
   useEffect(() => {
     setVisibleLimit(60);
+    prevMessageCountRef.current = 0;
+    setHasNewMessagesBelow(false);
+    setIsAtBottom(true);
+    requestAnimationFrame(() => {
+      bottomRef.current?.scrollIntoView({ behavior: 'auto' });
+    });
   }, [activeChannel?.id]);
+
+  const formatDateDivider = (isoString: string) => {
+    try {
+      const date = new Date(isoString);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const msgDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+      const diffDays = Math.round((today - msgDay) / 86400000);
+      if (diffDays === 0) return 'Today';
+      if (diffDays === 1) return 'Yesterday';
+      return date.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+    } catch {
+      return '';
+    }
+  };
+
+  const getDayKey = (isoString: string) => {
+    const d = new Date(isoString);
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  };
 
   const handleOpenThread = useCallback((msg: Message) => {
     setActiveThreadMessage(msg);
@@ -160,17 +186,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = () => {
                 type="button"
                 onClick={handleLoadEarlier}
                 className="load-earlier-btn"
-                style={{
-                  background: 'var(--bg-tertiary)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 6,
-                  color: 'var(--text-muted)',
-                  fontSize: 12,
-                  fontWeight: 500,
-                  padding: '6px 14px',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
               >
                 Load {messages.length - visibleLimit} earlier messages
               </button>
@@ -185,22 +200,30 @@ export const ChatContainer: React.FC<ChatContainerProps> = () => {
             return visibleMessages.map((message, i) => {
               const actualIndex = startIndex + i;
               const prev = messages[actualIndex - 1];
+              const isNewDay = !prev || getDayKey(prev.createdAt) !== getDayKey(message.createdAt);
               const isSameAuthor = prev && prev.authorId === message.authorId;
               const isWithin5Min =
                 prev &&
                 Math.abs(
                   new Date(message.createdAt).getTime() - new Date(prev.createdAt).getTime()
                 ) < 300000;
-              const isGrouped = Boolean(isSameAuthor && isWithin5Min);
+              const isGrouped = Boolean(!isNewDay && isSameAuthor && isWithin5Min && !message.replyTo && !message.isPinned);
 
               return (
-                <MessageItem
-                  key={message.id}
-                  message={message}
-                  isGrouped={isGrouped}
-                  channelName={activeChannel.name}
-                  onOpenThread={handleOpenThread}
-                />
+                <React.Fragment key={message.id}>
+                  {isNewDay && (
+                    <div className="message-date-divider" role="separator">
+                      <span>{formatDateDivider(message.createdAt)}</span>
+                    </div>
+                  )}
+                  <MessageItem
+                    message={message}
+                    isGrouped={isGrouped}
+                    channelName={activeChannel.name}
+                    serverId={activeChannel.serverId}
+                    onOpenThread={handleOpenThread}
+                  />
+                </React.Fragment>
               );
             });
           })()}

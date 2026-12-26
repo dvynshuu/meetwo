@@ -25,11 +25,14 @@ import { Tooltip } from '../ui/Tooltip';
 import { ServerInviteEmbed } from './ServerInviteEmbed';
 import { MessageActionSheet } from './MessageActionSheet';
 import { MarkdownContent } from './MarkdownContent';
+import { UserProfilePopover } from '../users/UserProfilePopover';
+import { X } from 'lucide-react';
 
 interface MessageItemProps {
   message: Message;
   isGrouped: boolean;
   channelName?: string;
+  serverId?: string;
   onOpenThread?: (message: Message) => void;
 }
 
@@ -62,17 +65,21 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(({
   message,
   isGrouped,
   channelName = 'general',
+  serverId,
   onOpenThread,
 }) => {
   const { currentUser } = useAuth();
   const { toggleReaction, editMessage, deleteMessage, setReplyingTo, togglePin } = useChat();
 
+  const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const isMentioned = Boolean(
     currentUser &&
-    (message.content?.includes(`@${currentUser.username}`) ||
-     message.content?.includes(`@${currentUser.displayName}`) ||
-     message.content?.includes('@everyone') ||
-     message.content?.includes('@here'))
+      message.content &&
+      (new RegExp(`(^|\\s)@(everyone|here)(?=$|\\s|[.,!?:;])`).test(message.content) ||
+        (currentUser.username &&
+          new RegExp(`(^|\\s)@${escapeRegex(currentUser.username)}(?=$|\\s|[.,!?:;])`, 'i').test(message.content)) ||
+        (currentUser.displayName &&
+          new RegExp(`(^|\\s)@${escapeRegex(currentUser.displayName)}(?=$|\\s|[.,!?:;])`, 'i').test(message.content)))
   );
 
   const [isBookmarked, setIsBookmarked] = useState(() => {
@@ -99,6 +106,9 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(({
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showActionSheet, setShowActionSheet] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState<{ url: string; name: string } | null>(null);
+  const [showAuthorProfile, setShowAuthorProfile] = useState(false);
   const moreMenuRef = useRef<HTMLDivElement>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -141,6 +151,19 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(({
   };
 
   useEffect(() => {
+    if (!isAuthor) return;
+    const handleEditEvent = (e: Event) => {
+      const targetId = (e as CustomEvent<{ messageId?: string }>).detail?.messageId;
+      if (targetId === message.id) {
+        setEditContent(message.content);
+        setIsEditing(true);
+      }
+    };
+    window.addEventListener('meetwo:edit-message', handleEditEvent);
+    return () => window.removeEventListener('meetwo:edit-message', handleEditEvent);
+  }, [isAuthor, message.id, message.content]);
+
+  useEffect(() => {
     if (!showMoreMenu) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
@@ -159,8 +182,22 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(({
   };
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(`${window.location.origin}#msg-${message.id}`);
+    const path = serverId
+      ? `/channels/${serverId}/${message.channelId}/${message.id}`
+      : `/channels/${message.channelId}/${message.id}`;
+    navigator.clipboard.writeText(`${window.location.origin}${path}`);
     setShowMoreMenu(false);
+  };
+
+  const handleDeleteClick = (e: React.MouseEvent) => {
+    if (e.shiftKey || confirmDelete) {
+      deleteMessage(message.id);
+      setConfirmDelete(false);
+      setShowMoreMenu(false);
+    } else {
+      setConfirmDelete(true);
+      setTimeout(() => setConfirmDelete(false), 3000);
+    }
   };
 
   const handleToggleBookmark = async () => {
@@ -181,26 +218,17 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(({
     setShowMoreMenu(true);
   };
 
-  // Helper to detect if message is a Poll
+  // Helper to detect if message is a valid Poll
   const isPollMessage = message.content.startsWith('[POLL]');
   let pollData: Poll | null = null;
   if (isPollMessage) {
     try {
-      pollData = JSON.parse(message.content.replace('[POLL]', '').trim());
+      const parsed = JSON.parse(message.content.replace('[POLL]', '').trim());
+      if (parsed && parsed.question && Array.isArray(parsed.options)) {
+        pollData = parsed;
+      }
     } catch {
-      // Fallback sample poll
-      pollData = {
-        id: `poll-${message.id}`,
-        channelId: message.channelId,
-        messageId: message.id,
-        question: 'Should we adopt Opus 48kHz stereo fullband mode for music sessions?',
-        options: [
-          { id: 'opt-1', text: 'Yes, fullband stereo (highest fidelity)', voterIds: [message.authorId] },
-          { id: 'opt-2', text: 'Auto-bandwidth optimization (saves data)', voterIds: [] },
-        ],
-        createdAt: message.createdAt,
-        createdById: message.authorId,
-      };
+      pollData = null;
     }
   }
 
@@ -365,13 +393,10 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(({
 
                   <button
                     className="dropdown-item danger-item"
-                    onClick={() => {
-                      deleteMessage(message.id);
-                      setShowMoreMenu(false);
-                    }}
+                    onClick={handleDeleteClick}
                   >
                     <Trash2 size={14} />
-                    <span>Delete Message</span>
+                    <span>{confirmDelete ? 'Click again to delete' : 'Delete Message'}</span>
                   </button>
                 </>
               )}
@@ -410,13 +435,20 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(({
       <div className={`message-item ${isGrouped ? 'grouped' : ''}`}>
         {!isGrouped ? (
           <div className="message-avatar">
-            <Avatar
-              src={message.author?.avatarUrl}
-              name={authorName}
-              size={36}
-              status={message.author?.status}
-              showStatus={false}
-            />
+            <button
+              type="button"
+              className="message-avatar-btn"
+              onClick={() => message.author && setShowAuthorProfile(true)}
+              aria-label={`View profile of ${authorName}`}
+            >
+              <Avatar
+                src={message.author?.avatarUrl}
+                name={authorName}
+                size={36}
+                status={message.author?.status}
+                showStatus={false}
+              />
+            </button>
           </div>
         ) : (
           <span className="grouped-timestamp">{formatShortTime(message.createdAt)}</span>
@@ -425,7 +457,13 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(({
         <div className="message-content-wrap">
           {!isGrouped && (
             <div className="message-meta">
-              <span className="message-author">{authorName}</span>
+              <button
+                type="button"
+                className="message-author-btn"
+                onClick={() => message.author && setShowAuthorProfile(true)}
+              >
+                <span className="message-author">{authorName}</span>
+              </button>
               <span className="message-timestamp">{formatTime(message.createdAt)}</span>
               {message.isPinned && (
                 <span style={{ fontSize: 10, fontWeight: 700, background: 'var(--warning-surface)', color: 'var(--warning)', padding: '1px 5px', borderRadius: 'var(--radius-xs)' }}>
@@ -501,7 +539,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(({
                       src={att.fileUrl}
                       alt={att.fileName}
                       className="attachment-img-preview"
-                      onClick={() => window.open(att.fileUrl, '_blank')}
+                      onClick={() => setLightboxImage({ url: att.fileUrl, name: att.fileName })}
                     />
                   ) : (
                     <div className="attachment-file-box">
@@ -582,6 +620,52 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(({
         }}
         onDelete={() => deleteMessage(message.id)}
       />
+
+      {/* Author Profile Popover */}
+      {showAuthorProfile && message.author && (
+        <UserProfilePopover
+          user={message.author}
+          onClose={() => setShowAuthorProfile(false)}
+          onMention={(username) => {
+            window.dispatchEvent(new CustomEvent('meetwo:insert-mention', { detail: { username } }));
+          }}
+        />
+      )}
+
+      {/* Inline Image Lightbox */}
+      {lightboxImage && (
+        <div
+          className="image-lightbox-overlay"
+          onClick={() => setLightboxImage(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview ${lightboxImage.name}`}
+        >
+          <div className="image-lightbox-content" onClick={(e) => e.stopPropagation()}>
+            <img src={lightboxImage.url} alt={lightboxImage.name} className="image-lightbox-img" />
+            <div className="image-lightbox-toolbar">
+              <span className="truncate" style={{ maxWidth: 260 }}>{lightboxImage.name}</span>
+              <a
+                href={lightboxImage.url}
+                download={lightboxImage.name}
+                rel="noopener noreferrer"
+                className="icon-btn"
+                title="Download"
+              >
+                <Download size={14} />
+              </a>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setLightboxImage(null)}
+                aria-label="Close preview"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 });

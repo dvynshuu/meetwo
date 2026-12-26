@@ -8,26 +8,29 @@ import { NavigationProvider } from './providers/NavigationContext';
 import { DMProvider } from './providers/DMContext';
 import { InboxProvider } from './providers/InboxContext';
 import { AppLayout } from '../components/layout/AppLayout';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <NavigationProvider>
-        <DMProvider>
-          <InboxProvider>
-            <ServerProvider>
-              <PresenceProvider>
-                <ChatProvider>
-                  <MediaProvider>
-                    <AppLayout />
-                  </MediaProvider>
-                </ChatProvider>
-              </PresenceProvider>
-            </ServerProvider>
-          </InboxProvider>
-        </DMProvider>
-      </NavigationProvider>
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <NavigationProvider>
+          <DMProvider>
+            <InboxProvider>
+              <ServerProvider>
+                <PresenceProvider>
+                  <ChatProvider>
+                    <MediaProvider>
+                      <AppLayout />
+                    </MediaProvider>
+                  </ChatProvider>
+                </PresenceProvider>
+              </ServerProvider>
+            </InboxProvider>
+          </DMProvider>
+        </NavigationProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 };
 

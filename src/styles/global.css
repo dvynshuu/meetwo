@@ -71,17 +71,40 @@ h1, h2, h3, h4, h5, h6 {
 /* ====================================================================
    LINEAR GLOBAL UTILITIES & CARDS
    ==================================================================== */
+/* Solid Linear Panels (blur reserved for floating modal overlays only) */
 .glass-panel {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--hairline);
-  box-shadow: var(--shadow-lg);
+  background: var(--surface-4);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .glass-panel-subtle {
-  background: var(--glass-bg-subtle);
+  background: var(--surface-2);
   border: 1px solid var(--hairline);
+}
+
+/* Tabular figures for jitter-free real-time counters, timers, and pings */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Channel message jump highlight */
+@keyframes messageJumpHighlight {
+  0% { background-color: var(--accent-soft); }
+  100% { background-color: transparent; }
+}
+
+.highlight-pulse {
+  animation: messageJumpHighlight 2.2s ease-out;
+  border-radius: var(--radius-sm);
+}
+
+/* Tactile button press physics */
+.btn:active:not(:disabled),
+.icon-btn:active:not(:disabled),
+.dock-btn:active:not(:disabled),
+.active-call-btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 /* Linear Hairline Card */

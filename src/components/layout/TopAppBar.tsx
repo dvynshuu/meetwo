@@ -26,6 +26,7 @@ import { useMedia } from '../../app/providers/MediaContext';
 import { useNavigation } from '../../app/providers/NavigationContext';
 import { useInbox } from '../../app/providers/InboxContext';
 import { useDM } from '../../app/providers/DMContext';
+import { useAuth } from '../../app/providers/AuthContext';
 import { Tooltip } from '../ui/Tooltip';
 import { HomeTab } from './HomeSidebar';
 import { PinnedMessagesModal } from '../chat/PinnedMessagesModal';
@@ -65,7 +66,12 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
   const { connectionState, connectionStats } = useMedia();
   const { canGoBack, canGoForward, goBack, goForward } = useNavigation();
   const { unreadMentionCount } = useInbox();
-  const { activeConversation, conversations } = useDM();
+  const { activeConversation } = useDM();
+  const { currentUser } = useAuth();
+
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
+  const shortcutLabel = isMac ? '⌘K' : 'Ctrl K';
+  const dmOtherUser = activeConversation?.participants.find((p) => p.id !== currentUser?.id) || activeConversation?.participants[0];
 
   const [showStatusPopover, setShowStatusPopover] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -132,10 +138,18 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
 
   const isConnected = connectionState === 'connected';
   const isReconnecting = connectionState === 'reconnecting';
+  const isDegraded = connectionState === 'degraded';
+  const isFailed = connectionState === 'failed';
   const connectionLabel = isReconnecting
     ? 'Reconnecting'
+    : isFailed
+    ? 'Disconnected'
+    : isDegraded
+    ? 'Degraded'
     : isConnected
-    ? 'Good connection'
+    ? connectionStats.rtt !== undefined
+      ? `${Math.round(connectionStats.rtt)}ms`
+      : 'Connected'
     : 'Online';
 
   return (
@@ -199,7 +213,7 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
               <>
                 <MessageSquare size={16} style={{ color: 'var(--accent)' }} />
                 <span className="top-app-bar-channel-name">
-                  {activeConversation.participants[0]?.displayName || 'Direct Message'}
+                  {dmOtherUser?.displayName || dmOtherUser?.username || 'Direct Message'}
                 </span>
               </>
             ) : (
@@ -251,17 +265,36 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Status:</span>
-                  <span style={{ color: 'var(--status-online)', fontWeight: 500 }}>Operational</span>
+                  <span style={{ color: 'var(--text-muted)' }}>Media State:</span>
+                  <span
+                    style={{
+                      color: isFailed
+                        ? 'var(--danger)'
+                        : isReconnecting || isDegraded
+                        ? 'var(--warning)'
+                        : isConnected
+                        ? 'var(--status-online)'
+                        : 'var(--text-secondary)',
+                      fontWeight: 500,
+                      textTransform: 'capitalize',
+                    }}
+                  >
+                    {connectionState}
+                  </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Signaling:</span>
-                  <span style={{ color: 'var(--text-secondary)' }}>Mesh & SFU Ready</span>
+                  <span style={{ color: 'var(--text-muted)' }}>Quality:</span>
+                  <span style={{ color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
+                    {connectionStats.quality === 'unknown' ? 'Measuring...' : connectionStats.quality}
+                  </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Round Trip:</span>
-                  <span style={{ color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>
-                    {connectionStats.rtt !== undefined ? `${connectionStats.rtt}ms` : '24ms'}
+                  <span
+                    className="tabular-nums"
+                    style={{ color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontSize: 11 }}
+                  >
+                    {connectionStats.rtt !== undefined ? `${Math.round(connectionStats.rtt)}ms` : '—'}
                   </span>
                 </div>
               </div>
@@ -269,17 +302,28 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
           )}
         </div>
 
-        {/* Quick Jump / Search Trigger (Ctrl+K) */}
+        {/* Quick Jump / Switcher Trigger (Ctrl+K / Cmd+K) */}
         <button
           className="command-trigger-bar"
           onClick={onOpenQuickSwitcher}
-          title="Quick Switcher (Ctrl+K)"
-          aria-label="Quick Switcher (Ctrl+K)"
+          title={`Quick Switcher (${shortcutLabel})`}
+          aria-label={`Quick Switcher (${shortcutLabel})`}
         >
           <Search size={13} />
           <span>Quick Switcher</span>
-          <span className="command-shortcut-badge">⌘K</span>
+          <span className="command-shortcut-badge">{shortcutLabel}</span>
         </button>
+
+        {/* Direct Search Messages Trigger */}
+        <Tooltip content="Search Messages">
+          <button
+            className="icon-btn"
+            onClick={onOpenSearch}
+            aria-label="Search Messages"
+          >
+            <Search size={16} />
+          </button>
+        </Tooltip>
 
         {/* Inbox Quick Trigger */}
         <Tooltip content="Inbox & Mentions">
@@ -406,12 +450,14 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
         )}
       </div>
 
-      {/* Pinned Messages Popover Flyout */}
-      <PinnedMessagesModal
-        isOpen={showPinnedMessages}
-        onClose={() => setShowPinnedMessages(false)}
-        onJumpToMessage={handleJumpToMessage}
-      />
+      {/* Pinned Messages Popover Flyout (server channels only) */}
+      {viewMode === 'server' && (
+        <PinnedMessagesModal
+          isOpen={showPinnedMessages}
+          onClose={() => setShowPinnedMessages(false)}
+          onJumpToMessage={handleJumpToMessage}
+        />
+      )}
     </header>
   );
 };

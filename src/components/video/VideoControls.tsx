@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Mic,
   MicOff,
+  Headphones,
+  HeadphoneOff,
   Video as VideoIcon,
   VideoOff,
   Monitor,
@@ -26,6 +28,7 @@ interface VideoControlsProps {
 export const VideoControls: React.FC<VideoControlsProps> = ({ onOpenSettings }) => {
   const {
     isAudioMuted,
+    isDeafened,
     isVideoMuted,
     isScreenSharing,
     deviceSettings,
@@ -33,13 +36,13 @@ export const VideoControls: React.FC<VideoControlsProps> = ({ onOpenSettings }) 
     closeDiagnostics,
     toggleDiagnostics,
     toggleAudio,
+    toggleDeafen,
     toggleVideo,
     toggleScreenShare,
     switchCamera,
     switchMicrophone,
     leaveVoiceRoom,
     sendCallReaction,
-    isPushToTalk,
   } = useMedia();
 
   const [showReactionMenu, setShowReactionMenu] = useState(false);
@@ -54,10 +57,14 @@ export const VideoControls: React.FC<VideoControlsProps> = ({ onOpenSettings }) 
   const videoMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    MediaSession.getAvailableDevices().then((devs) => {
-      setAudioInputs(devs.audioInputs);
-      setVideoInputs(devs.videoInputs);
-    });
+    const refreshDevices = () => {
+      MediaSession.getAvailableDevices().then((devs) => {
+        setAudioInputs(devs.audioInputs);
+        setVideoInputs(devs.videoInputs);
+      });
+    };
+    refreshDevices();
+    navigator.mediaDevices?.addEventListener?.('devicechange', refreshDevices);
 
     const handleClickOutside = (e: MouseEvent) => {
       if (audioMenuRef.current && !audioMenuRef.current.contains(e.target as Node)) {
@@ -72,7 +79,10 @@ export const VideoControls: React.FC<VideoControlsProps> = ({ onOpenSettings }) 
     };
 
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      navigator.mediaDevices?.removeEventListener?.('devicechange', refreshDevices);
+    };
   }, []);
 
   const { isMobile } = useViewport();
@@ -225,6 +235,18 @@ export const VideoControls: React.FC<VideoControlsProps> = ({ onOpenSettings }) 
           </div>
         )}
       </div>
+
+      {/* 3B. Deafen Toggle */}
+      <Tooltip content={isDeafened ? 'Undeafen' : 'Deafen'} position="top">
+        <button
+          type="button"
+          className={`dock-btn ${isDeafened ? 'dock-btn-deafened' : ''}`}
+          onClick={toggleDeafen}
+          aria-label={isDeafened ? 'Undeafen' : 'Deafen'}
+        >
+          {isDeafened ? <HeadphoneOff size={19} /> : <Headphones size={19} />}
+        </button>
+      </Tooltip>
 
       {/* Reactions Burst Trigger */}
       <div className={`dock-split-wrapper ${showReactionMenu ? 'menu-open' : ''}`} ref={reactionMenuRef}>

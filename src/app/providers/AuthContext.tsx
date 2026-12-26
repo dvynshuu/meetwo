@@ -172,9 +172,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setError(null);
     try {
       if (isSupabaseConfigured && supabase) {
+        if (!password) {
+          throw new Error('Password is required to sign in.');
+        }
         const { data, error: authError } = await supabase.auth.signInWithPassword({
           email,
-          password: password || 'password123',
+          password,
         });
         if (authError) throw authError;
 
@@ -220,9 +223,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setError(null);
     try {
       if (isSupabaseConfigured && supabase) {
+        if (!password || password.length < 6) {
+          throw new Error('Password must be at least 6 characters.');
+        }
         const { data, error: authError } = await supabase.auth.signUp({
           email,
-          password: password || 'password123',
+          password,
           options: {
             data: {
               username,

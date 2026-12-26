@@ -26,14 +26,16 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 }) => {
   const { currentUser } = useAuth();
   const { recentDestinations } = useNavigation();
-  const { channels, servers, selectServer, selectChannel, activeServer } = useServer();
+  const { channels, allChannels, servers, selectServer, selectChannel } = useServer();
   const { activeRoomId, joinVoiceRoom } = useMedia();
   const { isMobile } = useViewport();
 
   const displayName = currentUser?.displayName || currentUser?.username || 'Friend';
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
 
-  // Voice and Stage channels
-  const voiceAndStageChannels = channels.filter((c) => c.type === 'voice' || c.type === 'stage');
+  // Voice and Stage channels across all accessible workspaces
+  const sourceChannels = allChannels && allChannels.length > 0 ? allChannels : channels;
+  const voiceAndStageChannels = sourceChannels.filter((c) => c.type === 'voice' || c.type === 'stage');
 
   return (
     <div className="home-dashboard-container">
@@ -53,7 +55,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           {isMobile ? (
             <span>Tap to search channels, spaces, & DMs</span>
           ) : (
-            <span>Press <kbd className="command-kbd">Ctrl</kbd> + <kbd className="command-kbd">K</kbd> to jump anywhere in Meetwo</span>
+            <span>Press <kbd className="command-kbd">{isMac ? '⌘' : 'Ctrl'}</kbd> + <kbd className="command-kbd">K</kbd> to jump anywhere in Meetwo</span>
           )}
           <ArrowRight size={14} className="hero-arrow" />
         </div>

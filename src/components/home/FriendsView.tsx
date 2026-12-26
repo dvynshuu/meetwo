@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Users, MessageSquare, Check, X, Search } from 'lucide-react';
+import { Users, MessageSquare, Check, X, Search, Phone } from 'lucide-react';
 import { useDM } from '../../app/providers/DMContext';
+import { useMedia } from '../../app/providers/MediaContext';
 import { Avatar } from '../ui/Avatar';
 import { Tooltip } from '../ui/Tooltip';
-import { User, Friend } from '../../types';
+import { User } from '../../types';
 
 interface FriendsViewProps {
   onOpenDM: (conversationId: string) => void;
@@ -13,11 +14,13 @@ type FriendFilter = 'online' | 'all' | 'pending' | 'add';
 
 export const FriendsView: React.FC<FriendsViewProps> = ({ onOpenDM }) => {
   const { friends, addFriend, acceptFriendRequest, removeFriend, startConversationWithUser } = useDM();
+  const { joinVoiceRoom } = useMedia();
   const [filter, setFilter] = useState<FriendFilter>('online');
   const [searchQuery, setSearchQuery] = useState('');
   const [addFriendInput, setAddFriendInput] = useState('');
   const [addSuccess, setAddSuccess] = useState<string | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
   const onlineFriends = friends.filter((f) => f.status === 'accepted' && f.user.status !== 'offline');
   const allFriends = friends.filter((f) => f.status === 'accepted');
@@ -31,16 +34,34 @@ export const FriendsView: React.FC<FriendsViewProps> = ({ onOpenDM }) => {
     if (!addFriendInput.trim()) return;
     const res = await addFriend(addFriendInput);
     if (res.success) {
-      setAddSuccess(`Added @${addFriendInput} to your friends!`);
+      setAddSuccess(`Friend request sent to @${addFriendInput.trim()}.`);
       setAddFriendInput('');
     } else {
-      setAddError(res.error || `Please enter a valid username.`);
+      setAddError(res.error || 'Please enter a valid username.');
     }
   };
 
   const handleMessageFriend = async (user: User) => {
     const convoId = await startConversationWithUser(user);
     onOpenDM(convoId);
+  };
+
+  const handleCallFriend = async (user: User) => {
+    const convoId = await startConversationWithUser(user);
+    onOpenDM(convoId);
+    if (convoId) {
+      joinVoiceRoom(`dm-${convoId}`, false, true);
+    }
+  };
+
+  const handleRemoveFriendClick = (friendId: string) => {
+    if (confirmRemoveId === friendId) {
+      removeFriend(friendId);
+      setConfirmRemoveId(null);
+    } else {
+      setConfirmRemoveId(friendId);
+      setTimeout(() => setConfirmRemoveId((prev) => (prev === friendId ? null : prev)), 3000);
+    }
   };
 
   const displayedFriends = (
@@ -148,7 +169,12 @@ export const FriendsView: React.FC<FriendsViewProps> = ({ onOpenDM }) => {
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                   {searchQuery && (
-                    <button className="clear-search-btn" onClick={() => setSearchQuery('')}>
+                    <button
+                      type="button"
+                      className="clear-search-btn"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                    >
                       <X size={13} />
                     </button>
                   )}
@@ -218,6 +244,7 @@ export const FriendsView: React.FC<FriendsViewProps> = ({ onOpenDM }) => {
                                 <button
                                   className="friend-action-btn accept-btn"
                                   onClick={() => acceptFriendRequest(friend.id)}
+                                  aria-label={`Accept request from ${friend.user.displayName || friend.user.username}`}
                                 >
                                   <Check size={16} />
                                 </button>
@@ -226,6 +253,7 @@ export const FriendsView: React.FC<FriendsViewProps> = ({ onOpenDM }) => {
                                 <button
                                   className="friend-action-btn decline-btn"
                                   onClick={() => removeFriend(friend.id)}
+                                  aria-label={`Decline request from ${friend.user.displayName || friend.user.username}`}
                                 >
                                   <X size={16} />
                                 </button>
@@ -236,6 +264,7 @@ export const FriendsView: React.FC<FriendsViewProps> = ({ onOpenDM }) => {
                               <button
                                 className="friend-action-btn cancel-btn"
                                 onClick={() => removeFriend(friend.id)}
+                                aria-label={`Cancel request to ${friend.user.displayName || friend.user.username}`}
                               >
                                 <X size={16} />
                               </button>
@@ -246,16 +275,27 @@ export const FriendsView: React.FC<FriendsViewProps> = ({ onOpenDM }) => {
                                 <button
                                   className="friend-action-btn"
                                   onClick={() => handleMessageFriend(friend.user)}
+                                  aria-label={`Message ${friend.user.displayName || friend.user.username}`}
                                 >
                                   <MessageSquare size={16} />
                                 </button>
                               </Tooltip>
-                              <Tooltip content="Remove Friend">
+                              <Tooltip content="Voice Call">
                                 <button
-                                  className="friend-action-btn decline-btn"
-                                  onClick={() => removeFriend(friend.id)}
+                                  className="friend-action-btn"
+                                  onClick={() => handleCallFriend(friend.user)}
+                                  aria-label={`Call ${friend.user.displayName || friend.user.username}`}
                                 >
-                                  <X size={16} />
+                                  <Phone size={15} />
+                                </button>
+                              </Tooltip>
+                              <Tooltip content={confirmRemoveId === friend.id ? 'Click again to remove' : 'Remove Friend'}>
+                                <button
+                                  className={`friend-action-btn decline-btn ${confirmRemoveId === friend.id ? 'active' : ''}`}
+                                  onClick={() => handleRemoveFriendClick(friend.id)}
+                                  aria-label={`Remove ${friend.user.displayName || friend.user.username}`}
+                                >
+                                  {confirmRemoveId === friend.id ? <Check size={15} /> : <X size={16} />}
                                 </button>
                               </Tooltip>
                             </>
@@ -278,23 +318,41 @@ export const FriendsView: React.FC<FriendsViewProps> = ({ onOpenDM }) => {
         <aside className="friends-activity-sidebar">
           <h3 className="activity-sidebar-title">Active Now</h3>
           <div className="activity-cards-list">
-            {onlineFriends.map((f) => (
-              <div key={f.id} className="activity-friend-card">
-                <Avatar
-                  src={f.user.avatarUrl}
-                  name={f.user.displayName || f.user.username}
-                  size={32}
-                  status={f.user.status}
-                  showStatus={true}
-                />
-                <div className="activity-card-info truncate">
-                  <span className="activity-card-name truncate">{f.user.displayName}</span>
-                  <span className="activity-card-desc truncate">
-                    {f.user.customStatus?.text || 'Exploring Meetwo channels'}
-                  </span>
+            {onlineFriends.length > 0 ? (
+              onlineFriends.map((f) => (
+                <div
+                  key={f.id}
+                  className="activity-friend-card"
+                  onClick={() => handleMessageFriend(f.user)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleMessageFriend(f.user);
+                    }
+                  }}
+                >
+                  <Avatar
+                    src={f.user.avatarUrl}
+                    name={f.user.displayName || f.user.username}
+                    size={32}
+                    status={f.user.status}
+                    showStatus={true}
+                  />
+                  <div className="activity-card-info truncate">
+                    <span className="activity-card-name truncate">{f.user.displayName}</span>
+                    <span className="activity-card-desc truncate">
+                      {f.user.customStatus?.text || 'Online'}
+                    </span>
+                  </div>
                 </div>
+              ))
+            ) : (
+              <div className="friends-empty-activity">
+                It&apos;s quiet right now. When friends come online, they&apos;ll appear here.
               </div>
-            ))}
+            )}
           </div>
         </aside>
       </div>

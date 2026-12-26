@@ -33,9 +33,10 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     (import.meta as any).env?.VITE_APP_ENV === 'production' ||
     (import.meta as any).env?.PROD;
 
-  // Load messages whenever active channel changes
+  // Load messages whenever active channel changes (including voice channels for in-call text chat)
   useEffect(() => {
-    if (!activeChannel || activeChannel.type === 'voice') {
+    setReplyingTo(null);
+    if (!activeChannel) {
       setMessages([]);
       return;
     }
@@ -103,6 +104,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 content: newMsg.content,
                 createdAt: newMsg.created_at,
                 isEdited: newMsg.is_edited,
+                isPinned: Boolean(newMsg.is_pinned),
                 replyToId: newMsg.reply_to_id,
                 reactions: [],
                 attachments: (attData || []).map((a: any) => ({
@@ -298,7 +300,10 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const trimmed = content.trim();
       if (!trimmed && (!attachments || attachments.length === 0)) return;
 
-      const optimisticId = `optimistic-${Date.now()}`;
+      const uniqueSuffix = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const optimisticId = `optimistic-${uniqueSuffix}`;
       const optimisticMsg: Message = {
         id: optimisticId,
         channelId: activeChannel.id,
@@ -347,24 +352,48 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const editMessage = useCallback(
     async (messageId: string, content: string) => {
       if (!currentUser) return;
+      let previous: Message | undefined;
       setMessages((prev) =>
-        prev.map((m) => (m.id === messageId ? { ...m, content, isEdited: true } : m))
+        prev.map((m) => {
+          if (m.id === messageId) {
+            previous = m;
+            return { ...m, content, isEdited: true };
+          }
+          return m;
+        })
       );
       try {
         await MessageService.editMessage(messageId, currentUser.id, content);
       } catch (err) {
         console.warn('[ChatContext] Failed to edit message:', err);
+        if (previous) {
+          setMessages((prev) => prev.map((m) => (m.id === messageId ? previous! : m)));
+        }
       }
     },
     [currentUser]
   );
 
   const deleteMessage = useCallback(async (messageId: string) => {
-    setMessages((prev) => prev.filter((m) => m.id !== messageId));
+    let removedMsg: Message | undefined;
+    let removedIndex = -1;
+    setMessages((prev) => {
+      removedIndex = prev.findIndex((m) => m.id === messageId);
+      removedMsg = removedIndex >= 0 ? prev[removedIndex] : undefined;
+      return prev.filter((m) => m.id !== messageId);
+    });
     try {
       await MessageService.deleteMessage(messageId);
     } catch (err) {
       console.warn('[ChatContext] Failed to delete message:', err);
+      if (removedMsg) {
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === messageId)) return prev;
+          const copy = [...prev];
+          copy.splice(Math.max(0, Math.min(removedIndex, copy.length)), 0, removedMsg!);
+          return copy;
+        });
+      }
     }
   }, []);
 
@@ -425,10 +454,12 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const togglePin = useCallback(
     async (messageId: string) => {
       let nextPinned = false;
+      let prevPinned = false;
       setMessages((prev) =>
         prev.map((m) => {
           if (m.id === messageId) {
-            nextPinned = !m.isPinned;
+            prevPinned = Boolean(m.isPinned);
+            nextPinned = !prevPinned;
             return { ...m, isPinned: nextPinned };
           }
           return m;
@@ -436,14 +467,18 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
 
       try {
-        if (isSupabaseConfigured) {
-          await (supabase as any)
+        if (isSupabaseConfigured && supabase) {
+          const { error } = await (supabase as any)
             .from('messages')
             .update({ is_pinned: nextPinned })
             .eq('id', messageId);
+          if (error) throw error;
         }
       } catch (err) {
         console.warn('[ChatContext] Failed to toggle pin in backend:', err);
+        setMessages((prev) =>
+          prev.map((m) => (m.id === messageId ? { ...m, isPinned: prevPinned } : m))
+        );
       }
     },
     []

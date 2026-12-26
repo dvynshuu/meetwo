@@ -58,6 +58,14 @@ export const MemberList: React.FC<MemberListProps> = ({ onMentionUser }) => {
               key={m.userId}
               className="member-item"
               onClick={() => setSelectedMember(m)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedMember(m);
+                }
+              }}
               title="View profile"
             >
               <Avatar
@@ -98,6 +106,14 @@ export const MemberList: React.FC<MemberListProps> = ({ onMentionUser }) => {
                 key={m.userId}
                 className="member-item offline"
                 onClick={() => setSelectedMember(m)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedMember(m);
+                  }
+                }}
                 title="View profile"
               >
                 <Avatar
@@ -134,7 +150,11 @@ export const MemberList: React.FC<MemberListProps> = ({ onMentionUser }) => {
           member={selectedMember}
           onClose={() => setSelectedMember(null)}
           onMention={(username) => {
-            if (onMentionUser) onMentionUser(username);
+            if (onMentionUser) {
+              onMentionUser(username);
+            } else {
+              window.dispatchEvent(new CustomEvent('meetwo:insert-mention', { detail: { username } }));
+            }
           }}
         />
       )}

@@ -402,10 +402,8 @@
 .voice-status-bar {
   margin: 8px;
   padding: 10px 12px;
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--border-medium);
+  background: var(--surface-1);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
@@ -616,10 +614,8 @@
   bottom: 58px;
   left: 8px;
   width: 200px;
-  background: var(--glass-bg-overlay);
-  backdrop-filter: var(--glass-blur-lg);
-  -webkit-backdrop-filter: var(--glass-blur-lg);
-  border: 1px solid var(--border-medium);
+  background: var(--surface-4);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-xl);
   padding: 6px;
@@ -655,17 +651,15 @@
   overflow: hidden;
 }
 
-/* Top App Bar in Main Content (Frosted Acrylic Glass) */
+/* Top App Bar in Main Content (Solid Architectural Surface) */
 .top-app-bar {
   height: var(--topbar-height);
   padding: 0 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--border-subtle);
-  background: rgba(18, 23, 34, 0.82);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-2);
   z-index: 10;
   gap: 12px;
 }
@@ -732,28 +726,25 @@
   background-color: var(--danger);
 }
 
-/* Quick Jump / Search Trigger Bar in Header (Sleek Glass Pill) */
+/* Quick Jump / Search Trigger Bar in Header */
 .command-trigger-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 12px;
-  background: rgba(22, 29, 42, 0.65);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid var(--border-subtle);
+  padding: 5px 10px;
+  background: var(--surface-1);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
   cursor: pointer;
   color: var(--text-muted);
   font-size: 12px;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
 .command-trigger-bar:hover {
-  background: rgba(28, 37, 54, 0.85);
-  border-color: var(--border-medium);
+  background: var(--surface-3);
+  border-color: var(--hairline-strong);
   color: var(--text-primary);
-  box-shadow: var(--shadow-sm);
 }
 
 .command-trigger-bar:focus-visible {
@@ -779,11 +770,9 @@
   position: absolute;
   top: 40px;
   right: 0;
-  width: 250px;
-  background: var(--glass-bg-overlay);
-  backdrop-filter: var(--glass-blur-lg);
-  -webkit-backdrop-filter: var(--glass-blur-lg);
-  border: 1px solid var(--border-medium);
+  width: 256px;
+  background: var(--surface-4);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-md);
   padding: 14px 16px;
   box-shadow: var(--shadow-xl);
@@ -799,11 +788,9 @@
   position: absolute;
   top: 40px;
   right: 0;
-  width: 210px;
-  background: var(--glass-bg-overlay);
-  backdrop-filter: var(--glass-blur-lg);
-  -webkit-backdrop-filter: var(--glass-blur-lg);
-  border: 1px solid var(--border-medium);
+  width: 220px;
+  background: var(--surface-4);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-md);
   padding: 6px;
   box-shadow: var(--shadow-xl);
@@ -1205,8 +1192,6 @@
   z-index: 45;
   cursor: pointer;
   animation: miniCallSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
 }
 
 @keyframes miniCallSlideUp {
@@ -1250,8 +1235,7 @@
   inset: -2px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--accent);
-  opacity: 0.6;
-  animation: pulseRing 2s infinite ease-out;
+  opacity: 0.45;
 }
 
 @keyframes pulseRing {
@@ -1781,7 +1765,7 @@
 }
 
 .mobile-dm-row.has-unread {
-  background: rgba(16, 231, 178, 0.04);
+  background: var(--accent-subtle);
 }
 
 .mobile-dm-avatar-wrap {

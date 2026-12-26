@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Server, Channel, ServerMember, ChannelType, ChannelCategory, Invite } from '../../types';
 import { serverRepository, channelRepository, ResolvedInvite } from '../../lib/repositories';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase/client';
@@ -41,6 +41,11 @@ export const ServerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [members, setMembers] = useState<ServerMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const activeServerIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    activeServerIdRef.current = activeServer?.id || null;
+  }, [activeServer?.id]);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -50,22 +55,34 @@ export const ServerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setServers(loadedServers);
 
       if (loadedServers.length > 0) {
-        const initial = loadedServers[0];
-        setActiveServer(initial);
-
         const globalChannels = await channelRepository.getAllChannels();
         setAllChannels(globalChannels);
+
+        // Respect deep-linked server/channel URL on initial load if present
+        const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+        const urlMatch = pathname.match(/\/channels\/([a-zA-Z0-9_-]+)\/([a-zA-Z0-9_-]+)/i);
+        const preferredServerId = urlMatch?.[1] || activeServerIdRef.current;
+        const preferredChannelId = urlMatch?.[2];
+
+        const initial =
+          (preferredServerId && loadedServers.find((s) => s.id === preferredServerId)) ||
+          loadedServers[0];
+        setActiveServer(initial);
 
         const serverChans = globalChannels.filter((c) => c.serverId === initial.id);
         setChannels(serverChans);
         if (serverChans.length > 0) {
-          setActiveChannel(serverChans[0]);
+          const preferredChan = preferredChannelId
+            ? serverChans.find((c) => c.id === preferredChannelId)
+            : undefined;
+          setActiveChannel(preferredChan || serverChans[0]);
         }
 
-        const serverCats = await channelRepository.getCategories(initial.id);
+        const [serverCats, serverMembers] = await Promise.all([
+          channelRepository.getCategories(initial.id),
+          serverRepository.getServerMembers(initial.id),
+        ]);
         setCategories(serverCats);
-
-        const serverMembers = await serverRepository.getServerMembers(initial.id);
         setMembers(serverMembers);
       } else {
         setActiveServer(null);
@@ -145,6 +162,21 @@ export const ServerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setChannels(newServer.channels);
         setActiveChannel(newServer.channels[0]);
         setAllChannels((prev) => [...prev, ...newServer.channels!]);
+      } else {
+        setChannels([]);
+        setActiveChannel(null);
+      }
+      // Refresh categories & members so sidebar/member list don't show previous workspace
+      try {
+        const [cats, mems] = await Promise.all([
+          channelRepository.getCategories(newServer.id),
+          serverRepository.getServerMembers(newServer.id),
+        ]);
+        setCategories(cats);
+        setMembers(mems);
+      } catch {
+        setCategories([]);
+        setMembers([]);
       }
       return newServer;
     },
@@ -192,7 +224,7 @@ export const ServerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     async (code: string, encodedData?: string | null): Promise<ResolvedInvite | null> => {
       return serverRepository.resolveInvite(code, encodedData);
     },
-    [serverRepository]
+    []
   );
 
   const acceptInvite = useCallback(
@@ -205,7 +237,7 @@ export const ServerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
       return res;
     },
-    [serverRepository, selectServer, selectChannel]
+    [selectServer, selectChannel]
   );
 
   const joinServer = useCallback(
@@ -251,7 +283,7 @@ export const ServerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               createdAt: raw.created_at,
             };
             setAllChannels((prev) => (prev.some((c) => c.id === chan.id) ? prev : [...prev, chan]));
-            if (activeServer && chan.serverId === activeServer.id) {
+            if (activeServerIdRef.current && chan.serverId === activeServerIdRef.current) {
               setChannels((prev) => (prev.some((c) => c.id === chan.id) ? prev : [...prev, chan]));
             }
           } else if (payload.eventType === 'UPDATE') {
@@ -284,7 +316,7 @@ export const ServerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return () => {
       if (supabase) supabase.removeChannel(sub);
     };
-  }, [currentUser?.id, activeServer?.id]);
+  }, [currentUser?.id]);
 
   const serverContextValue = useMemo(
     () => ({

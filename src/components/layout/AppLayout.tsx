@@ -207,17 +207,14 @@ export const AppLayout: React.FC = () => {
     }
   }, [viewMode, homeTab, activeConversationId]);
 
-  // Check server onboarding status when activeServer changes
+  // Only show onboarding if the user explicitly joined a brand-new server (not on auto-switch)
   useEffect(() => {
-    if (activeServer && activeServer.id) {
+    if (activeServer && activeServer.id && activeServer.ownerId === currentUser?.id) {
       try {
-        const onboarded = localStorage.getItem(`mw:onboarded:${activeServer.id}`);
-        if (!onboarded) {
-          setServerOnboardingOpen(true);
-        }
+        localStorage.setItem(`mw:onboarded:${activeServer.id}`, '1');
       } catch {}
     }
-  }, [activeServer?.id]);
+  }, [activeServer?.id, activeServer?.ownerId, currentUser?.id]);
 
   // Global Keyboard Shortcuts
   useEffect(() => {
@@ -291,11 +288,19 @@ export const AppLayout: React.FC = () => {
     setCreateChannelOpen(true);
   };
 
-  const isStageView = activeChannel?.type === 'stage';
-  const isForumView = activeChannel?.type === 'forum';
+  const isStageView = viewMode === 'server' && activeChannel?.type === 'stage';
+  const isForumView = viewMode === 'server' && activeChannel?.type === 'forum';
+  const isDmCallActive = Boolean(
+    viewMode === 'home' &&
+      homeTab === 'dms' &&
+      activeConversationId &&
+      activeRoomId === `dm-${activeConversationId}`
+  );
   const isVoiceView =
-    activeChannel?.type === 'voice' ||
-    (activeRoomId && activeChannel && activeRoomId === activeChannel.id);
+    (viewMode === 'server' &&
+      (activeChannel?.type === 'voice' ||
+        Boolean(activeRoomId && activeChannel && activeRoomId === activeChannel.id))) ||
+    isDmCallActive;
 
   if (isAuthLoading) {
     return (
@@ -383,7 +388,11 @@ export const AppLayout: React.FC = () => {
               onOpenSavedMessages={() => setSavedMessagesOpen(true)}
             />
           ) : mobileTab === 'dms' ? (
-            activeConversationId ? (
+            isDmCallActive ? (
+              <Suspense fallback={<div className="loading-state-screen" style={{ minHeight: 200 }} />}>
+                <VideoRoom onOpenSettings={() => setMobileSettingsOpen(true)} />
+              </Suspense>
+            ) : activeConversationId ? (
               <DMConversationView conversationId={activeConversationId} />
             ) : (
               <MobileDMList onStartNewDM={() => setMobileSearchOpen(true)} />
@@ -430,8 +439,15 @@ export const AppLayout: React.FC = () => {
         {!isKeyboardOpen && (
           <MiniCallBar
             onReturnToCall={() => {
-              setViewMode('server');
-              setMobileTab('spaces');
+              if (activeRoomId?.startsWith('dm-')) {
+                setViewMode('home');
+                setHomeTab('dms');
+                setMobileTab('dms');
+                selectConversation(activeRoomId.slice(3));
+              } else {
+                setViewMode('server');
+                setMobileTab('spaces');
+              }
             }}
             isFullCallViewActive={isVoiceView || isStageView}
           />
@@ -615,7 +631,15 @@ export const AppLayout: React.FC = () => {
             setMobileNavOpen(false);
           }}
           onOpenSettings={() => setSettingsOpen(true)}
-          onReturnToCall={() => setViewMode('server')}
+          onReturnToCall={() => {
+            if (activeRoomId?.startsWith('dm-')) {
+              setViewMode('home');
+              setHomeTab('dms');
+              selectConversation(activeRoomId.slice(3));
+            } else {
+              setViewMode('server');
+            }
+          }}
           onStartNewDM={() => setQuickSwitcherOpen(true)}
         />
       ) : (
@@ -624,7 +648,15 @@ export const AppLayout: React.FC = () => {
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenInvite={() => setInviteModalOpen(true)}
           onOpenChannelBrowser={() => setChannelBrowserOpen(true)}
-          onReturnToCall={() => setViewMode('server')}
+          onReturnToCall={() => {
+            if (activeRoomId?.startsWith('dm-')) {
+              setViewMode('home');
+              setHomeTab('dms');
+              selectConversation(activeRoomId.slice(3));
+            } else {
+              setViewMode('server');
+            }
+          }}
           isCollapsed={channelSidebarCollapsed}
           onToggleCollapse={() => setChannelSidebarCollapsed(!channelSidebarCollapsed)}
         />
@@ -656,23 +688,29 @@ export const AppLayout: React.FC = () => {
 
         <div className={`content-body${isVoiceView || isStageView ? ' content-body--fullscreen' : ''}`}>
           {viewMode === 'home' ? (
-            <HomeView
-              activeTab={homeTab}
-              onSelectTab={setHomeTab}
-              onNavigateToChannel={(serverId, channelId) => {
-                selectServer(serverId);
-                selectChannel(channelId);
-                setViewMode('server');
-              }}
-              onSelectServer={(serverId) => {
-                selectServer(serverId);
-                setViewMode('server');
-              }}
-              onOpenCreateServer={() => setCreateServerOpen(true)}
-              onNavigateToDestination={handleNavigateHistory}
-              onOpenQuickSwitcher={() => setQuickSwitcherOpen(true)}
-              onOpenSavedMessages={() => setSavedMessagesOpen(true)}
-            />
+            isDmCallActive ? (
+              <Suspense fallback={<div className="loading-state-screen" style={{ minHeight: 200 }} />}>
+                <VideoRoom onOpenSettings={() => setSettingsOpen(true)} />
+              </Suspense>
+            ) : (
+              <HomeView
+                activeTab={homeTab}
+                onSelectTab={setHomeTab}
+                onNavigateToChannel={(serverId, channelId) => {
+                  selectServer(serverId);
+                  selectChannel(channelId);
+                  setViewMode('server');
+                }}
+                onSelectServer={(serverId) => {
+                  selectServer(serverId);
+                  setViewMode('server');
+                }}
+                onOpenCreateServer={() => setCreateServerOpen(true)}
+                onNavigateToDestination={handleNavigateHistory}
+                onOpenQuickSwitcher={() => setQuickSwitcherOpen(true)}
+                onOpenSavedMessages={() => setSavedMessagesOpen(true)}
+              />
+            )
           ) : (
             <Suspense fallback={<div className="loading-state-screen" style={{ minHeight: 200 }} />}>
               {isStageView ? (
