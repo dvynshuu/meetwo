@@ -131,7 +131,7 @@ export const InviteAcceptModal: React.FC<InviteAcceptModalProps> = ({
     <div
       className="modal-overlay"
       style={{
-        zIndex: 200,
+        zIndex: 'var(--z-modal)' as any,
         backgroundColor: 'rgba(5, 7, 12, 0.82)',
         backdropFilter: 'blur(12px)',
       }}
@@ -155,8 +155,7 @@ export const InviteAcceptModal: React.FC<InviteAcceptModalProps> = ({
           style={{
             position: 'relative',
             height: 100,
-            background:
-              'linear-gradient(135deg, rgba(94, 106, 210, 0.25) 0%, rgba(130, 143, 255, 0.12) 100%)',
+            background: 'var(--bg-secondary-alt)',
             borderBottom: '1px solid var(--hairline)',
             display: 'flex',
             alignItems: 'flex-start',

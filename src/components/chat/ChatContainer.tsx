@@ -165,15 +165,15 @@ export const ChatContainer: React.FC<ChatContainerProps> = () => {
         )}
 
         <div className="chat-messages-container" ref={containerRef} onScroll={handleScroll}>
-          {/* Channel Start Banner / Editorial Welcome */}
+        {/* Channel Start Banner / Authentic Discord Welcome */}
           {messages.length <= visibleLimit && (
             <div className="messages-empty-state">
               <div className="messages-empty-hash">
-                <Hash size={28} />
+                <Hash size={42} strokeWidth={2.2} />
               </div>
-              <h2>Welcome to #{activeChannel.name}</h2>
-              <p style={{ color: 'var(--text-muted)', fontSize: 13, lineHeight: 1.5 }}>
-                This is the beginning of the #{activeChannel.name} channel.
+              <h2>Welcome to #{activeChannel.name}!</h2>
+              <p style={{ color: 'var(--text-muted)', fontSize: 15, lineHeight: 1.4 }}>
+                This is the start of the #{activeChannel.name} channel.
                 {activeChannel.topic ? ` ${activeChannel.topic}` : ''}
               </p>
             </div>

@@ -136,7 +136,7 @@ export const StageRoom: React.FC<StageRoomProps> = ({ onOpenSettings }) => {
             position: 'absolute',
             top: 54,
             right: 20,
-            zIndex: 100,
+            zIndex: 'var(--z-toast)' as any,
             background: 'var(--surface-4)',
             border: '1px solid var(--hairline-strong)',
             borderRadius: 'var(--radius-md)',

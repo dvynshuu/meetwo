@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Mic, MicOff, Headphones, HeadphoneOff, Settings, ChevronDown, Check, Smile } from 'lucide-react';
+import { Mic, MicOff, Headphones, HeadphoneOff, Settings, Check, Smile } from 'lucide-react';
 import { useAuth } from '../../app/providers/AuthContext';
 import { useMedia } from '../../app/providers/MediaContext';
 import { Avatar } from '../ui/Avatar';
@@ -67,11 +67,10 @@ export const UserBar: React.FC<UserBarProps> = ({ onOpenSettings }) => {
                 <span>{currentUser.customStatus.text}</span>
               </>
             ) : (
-              `@${currentUser.username}`
+              currentUser.username
             )}
           </span>
         </div>
-        <ChevronDown size={12} style={{ color: 'var(--text-muted)', marginLeft: 2 }} />
       </div>
 
       {/* Quick Action Buttons: Mic, Deafen, Settings */}

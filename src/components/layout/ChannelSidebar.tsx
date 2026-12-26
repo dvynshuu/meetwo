@@ -248,6 +248,30 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
               STAGE
             </span>
           )}
+
+          {/* Authentic Discord Hover Quick Actions */}
+          <div className="channel-hover-actions" onClick={(e) => e.stopPropagation()}>
+            <Tooltip content="Create Invite" position="top">
+              <button
+                type="button"
+                className="channel-hover-btn"
+                onClick={onOpenInvite}
+                aria-label={`Invite to ${chan.name}`}
+              >
+                <UserPlus size={13} />
+              </button>
+            </Tooltip>
+            <Tooltip content="Channel Settings" position="top">
+              <button
+                type="button"
+                className="channel-hover-btn"
+                onClick={onOpenSettings}
+                aria-label={`Settings for ${chan.name}`}
+              >
+                <Settings size={13} />
+              </button>
+            </Tooltip>
+          </div>
         </div>
 
         {chan.type === 'voice' && isCurrentVoice && (

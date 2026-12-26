@@ -206,7 +206,7 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ onOpenSettings }) => {
             position: 'absolute',
             top: 56,
             right: 20,
-            zIndex: 100,
+            zIndex: 'var(--z-toast)' as any,
             background: 'var(--bg-overlay)',
             border: '1px solid var(--border-medium)',
             borderRadius: 'var(--radius-md)',

@@ -1,181 +1,188 @@
 :root {
   /* ====================================================================
-     MEETWO DESIGN SYSTEM TOKENS (LINEAR DESIGN SPECIFICATION)
-     Reference: DESIGN.md (linear.app design system)
-     Canvas: Deep near-black void (#010102)
-     Surfaces: Charcoal ladder (#0f1011 -> #141516 -> #18191a -> #191a1b)
-     Borders: Crisp 1px hairlines (#23252a, #34343a, #3e3e44)
-     Accent: Linear Lavender-Blue (#5e6ad2)
-     Text: Ink hierarchy (#f7f8f8, #d0d6e0, #8a8f98, #62666d)
+     MEETWO DESIGN SYSTEM TOKENS (AUTHENTIC DISCORD DARK / ASH THEME)
+     Guild Rail: #1e1f22 | Sidebars: #2b2d31 | Main Canvas: #313338
+     User Bar: #232428   | Composer: #383a40 | Floating: #111214
+     Brand Blurple: #5865f2 | Online Green: #23a55a | Danger Red: #f23f43
+     Typography: gg sans -> Noto Sans -> Helvetica Neue -> Arial
      ==================================================================== */
 
-  /* Linear Native Canvas & Surface Ladder */
-  --canvas: #010102;                /* Purest dark canvas with faint blue tint */
-  --surface-1: #0f1011;             /* Level 1: Charcoal lift, primary cards & server rail */
-  --surface-2: #141516;             /* Level 2: Channel sidebar, hovered cards, active items */
-  --surface-3: #18191a;             /* Level 3: Center viewport stage, sub-nav */
-  --surface-4: #191a1b;             /* Level 4: Deepest lifted surface, modals, floating popovers */
+  /* Authentic Discord Surface Ladder */
+  --canvas: #1e1f22;                /* Deepest tertiary shell / server rail */
+  --surface-1: #1e1f22;             /* Level 1: Guild / server rail & code wells */
+  --surface-2: #2b2d31;             /* Level 2: Channel sidebar, member list, cards */
+  --surface-3: #313338;             /* Level 3: Main chat canvas & modal bodies */
+  --surface-4: #111214;             /* Level 4: Floating menus, tooltips, popovers */
+  --bg-secondary-alt: #232428;      /* Discord bottom user panel & recessed strips */
+  --bg-composer: #383a40;           /* Discord message composer well */
+  --bg-modifier-hover: #35373c;     /* Subtle Discord row hover */
+  --bg-modifier-active: #3c3e44;    /* Pressed row modifier */
+  --bg-modifier-selected: #404249;  /* Active selected channel / row */
 
   /* Surface Hierarchy (Mapped to meetwo application slots) */
-  --bg-app: var(--canvas);                  /* Level 0: Deepest viewport canvas (#010102) */
-  --bg-sidebar-servers: var(--surface-1);   /* Level 1: Primary navigation rail (#0f1011) */
-  --bg-sidebar-channels: var(--surface-2);  /* Level 2: Workspace channel navigation (#141516) */
-  --bg-main: var(--surface-3);              /* Level 3: Main content viewport (#18191a) */
-  --bg-surface: var(--surface-1);           /* Level 1: Elevated containers, cards (#0f1011) */
-  --bg-surface-hover: var(--surface-2);     /* Level 2: Clean surface hover lift (#141516) */
-  --bg-surface-active: var(--surface-3);    /* Level 3: Active / Selected (#18191a) */
-  --bg-surface-raised: var(--surface-3);    /* Level 3: Floating menus, quick telemetry (#18191a) */
-  --bg-overlay: var(--surface-4);           /* Level 4: Modals, popovers, dropdowns (#191a1b) */
-  --bg-elevated: var(--surface-4);          /* Level 4: Floating elevated sheets (#191a1b) */
-
-  /* Hairline Border System (Linear software-craft precision) */
-  --hairline: #23252a;                      /* 1px border on cards, dividers, panels */
-  --hairline-strong: #34343a;               /* 1px stronger border, hovered cards, input focus */
-  --hairline-tertiary: #3e3e44;             /* 1px tertiary border for nested surfaces */
-  --border-subtle: var(--hairline);         /* Standard hairline border */
-  --border-medium: var(--hairline-strong);  /* Medium hairline border */
-  --border-strong: var(--hairline-tertiary);/* Strong hairline border */
-  --border-focus: var(--accent);
-  --border-accent: rgba(94, 106, 210, 0.4);
-  --border-light-bevel: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
-
-  /* Solid Architectural Surfaces (Blur reserved strictly for floating overlays/modals) */
-  --glass-bg: rgba(15, 16, 17, 0.96);
-  --glass-bg-hover: rgba(20, 21, 22, 0.98);
-  --glass-bg-subtle: rgba(15, 16, 17, 0.92);
-  --glass-bg-overlay: #191a1b;
-  --glass-border: var(--hairline);
-  --glass-border-hover: var(--hairline-strong);
-  --glass-border-accent: rgba(94, 106, 210, 0.4);
-  --glass-blur: blur(8px);
-  --glass-blur-lg: blur(12px);
-  --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
-
-  /* Signature Primary Brand Accent (Linear Lavender-Blue) */
-  --primary: #5e6ad2;
-  --primary-hover: #828fff;
-  --primary-focus: #5e69d1;
-  --on-primary: #ffffff;
-  --accent: #5e6ad2;
-  --accent-hover: #828fff;
-  --accent-active: #5e69d1;
-  --accent-light: #828fff;
-  --accent-soft: rgba(94, 106, 210, 0.14);
-  --accent-subtle: rgba(94, 106, 210, 0.08);
-  --accent-border: rgba(94, 106, 210, 0.35);
-
-  /* Physical Elevation & Tactile Bevel Tokens */
-  --shadow-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-tactile: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 4px rgba(0, 0, 0, 0.5);
-  --shadow-tactile-active: inset 0 1px 2px rgba(0, 0, 0, 0.55);
-  --bg-tertiary: var(--surface-2);
-  --bg-input: var(--surface-1);
-  --bg-surface-elevated: var(--surface-4);
+  --bg-app: var(--canvas);
+  --bg-sidebar-servers: var(--surface-1);
+  --bg-sidebar-channels: var(--surface-2);
+  --bg-main: var(--surface-3);
+  --bg-surface: var(--surface-2);
+  --bg-surface-hover: var(--bg-modifier-hover);
+  --bg-surface-active: var(--bg-modifier-selected);
+  --bg-surface-raised: var(--bg-secondary-alt);
+  --bg-overlay: var(--surface-4);
+  --bg-elevated: var(--surface-2);
+  --bg-tertiary: var(--surface-1);
+  --bg-input: #1e1f22;
+  --bg-surface-elevated: var(--surface-2);
   --header-height: var(--topbar-height);
 
-  /* Linear Secondary Accents & Brand Tones */
-  --brand-secure: #7a7fad;
-  --sky: #5e6ad2;
-  --sky-hover: #828fff;
-  --sky-soft: rgba(94, 106, 210, 0.12);
-  --sky-border: rgba(94, 106, 210, 0.3);
-  --coral: #eb5757;
-  --coral-hover: #d93838;
-  --coral-soft: rgba(235, 87, 87, 0.12);
-  --coral-border: rgba(235, 87, 87, 0.3);
-  --violet: #828fff;
-  --violet-hover: #5e6ad2;
-  --violet-soft: rgba(130, 143, 255, 0.12);
-  --violet-border: rgba(130, 143, 255, 0.3);
+  /* Discord Hairline Border & Divider System */
+  --hairline: rgba(255, 255, 255, 0.06);
+  --hairline-strong: rgba(255, 255, 255, 0.12);
+  --hairline-tertiary: #4e5058;
+  --border-subtle: var(--hairline);
+  --border-medium: var(--hairline-strong);
+  --border-strong: var(--hairline-tertiary);
+  --border-focus: var(--accent);
+  --border-accent: rgba(88, 101, 242, 0.45);
+  --border-light-bevel: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
 
-  /* Linear Semantic Status Indicators */
-  --semantic-success: #27a644;
+  /* Solid Architectural Overlays (Blur strictly on modal/lightbox scrims) */
+  --glass-bg: rgba(30, 31, 34, 0.96);
+  --glass-bg-hover: rgba(43, 45, 49, 0.98);
+  --glass-bg-subtle: rgba(43, 45, 49, 0.94);
+  --glass-bg-overlay: #111214;
+  --glass-border: var(--hairline);
+  --glass-border-hover: var(--hairline-strong);
+  --glass-border-accent: rgba(88, 101, 242, 0.45);
+  --glass-blur: blur(8px);
+  --glass-blur-lg: blur(12px);
+  --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+
+  /* Signature Discord Brand Blurple */
+  --primary: #5865f2;
+  --primary-hover: #4752c4;
+  --primary-focus: #3c45a5;
+  --on-primary: #ffffff;
+  --accent: #5865f2;
+  --accent-hover: #4752c4;
+  --accent-active: #3c45a5;
+  --accent-light: #949cf7;
+  --accent-soft: rgba(88, 101, 242, 0.16);
+  --accent-subtle: rgba(88, 101, 242, 0.08);
+  --accent-border: rgba(88, 101, 242, 0.4);
+
+  /* Physical Elevation & Tactile Bevel Tokens */
+  --shadow-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-tactile: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 4px rgba(0, 0, 0, 0.4);
+  --shadow-tactile-active: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+
+  /* Discord Secondary Semantic Accents */
+  --brand-secure: #23a55a;
+  --sky: #00a8fc;
+  --sky-hover: #0091da;
+  --sky-soft: rgba(0, 168, 252, 0.14);
+  --sky-border: rgba(0, 168, 252, 0.35);
+  --coral: #f23f43;
+  --coral-hover: #da373c;
+  --coral-soft: rgba(242, 63, 67, 0.14);
+  --coral-border: rgba(242, 63, 67, 0.35);
+  --violet: #949cf7;
+  --violet-hover: #5865f2;
+  --violet-soft: rgba(88, 101, 242, 0.16);
+  --violet-border: rgba(88, 101, 242, 0.35);
+
+  /* Discord Status & Alert Colors */
+  --semantic-success: #23a55a;
   --semantic-overlay: #000000;
-  --status-online: #27a644;
-  --status-idle: #f2994a;
-  --status-dnd: #eb5757;
-  --status-offline: #62666d;
-  --danger: #eb5757;
-  --danger-hover: #d93838;
-  --danger-surface: rgba(235, 87, 87, 0.12);
-  --danger-border: rgba(235, 87, 87, 0.25);
-  --success: #27a644;
-  --success-surface: rgba(39, 166, 68, 0.12);
-  --warning: #f2994a;
-  --warning-surface: rgba(242, 153, 74, 0.14);
-  --warning-ink: #0f1011;
-  --info: #5e6ad2;
-  --info-surface: rgba(94, 106, 210, 0.12);
+  --status-online: #23a55a;
+  --status-idle: #f0b232;
+  --status-dnd: #f23f43;
+  --status-offline: #80848e;
+  --danger: #f23f43;
+  --danger-hover: #da373c;
+  --danger-surface: rgba(242, 63, 67, 0.15);
+  --danger-border: rgba(242, 63, 67, 0.35);
+  --success: #23a55a;
+  --success-surface: rgba(35, 165, 90, 0.15);
+  --warning: #f0b232;
+  --warning-surface: rgba(240, 178, 50, 0.14);
+  --warning-ink: #111214;
+  --info: #00a8fc;
+  --info-surface: rgba(0, 168, 252, 0.14);
+  --mention-bg: rgba(240, 178, 50, 0.10);
+  --mention-bg-hover: rgba(240, 178, 50, 0.15);
+  --mention-border: #f0b232;
 
-  /* Media & Activity States */
-  --voice-active: #5e6ad2;
-  --video-active: #5e6ad2;
-  --screen-active: #f2994a;
-  --speaking-indicator: #5e6ad2;
-  --unread-indicator: #5e6ad2;
+  /* Media & Activity States (Authentic Discord Voice Green) */
+  --voice-active: #23a55a;
+  --video-active: #23a55a;
+  --screen-active: #f0b232;
+  --speaking-indicator: #23a55a;
+  --unread-indicator: #f2f3f5;
 
-  /* Linear Ink Typography Hierarchy */
-  --ink: #f7f8f8;                           /* Emphasized headlines and active body text */
-  --ink-muted: #d0d6e0;                     /* Secondary text, meta details */
-  --ink-subtle: #8a8f98;                    /* Tertiary captions, metadata */
-  --ink-tertiary: #62666d;                  /* Quaternary text, disabled labels */
+  /* Authentic Discord Text Hierarchy (WCAG AA on #313338 & #2b2d31) */
+  --ink: #f2f3f5;                   /* Headings, active channels, emphasized text */
+  --ink-muted: #dbdee1;             /* Primary body copy, normal messages */
+  --ink-subtle: #949ba4;            /* Secondary channels, metadata, timestamps */
+  --ink-tertiary: #80848e;          /* Placeholders, disabled, subtle captions */
   --text-primary: var(--ink);
   --text-secondary: var(--ink-muted);
   --text-muted: var(--ink-subtle);
   --text-dim: var(--ink-tertiary);
   --text-on-accent: #ffffff;
+  --text-link: #00a8fc;
 
-  /* Linear Physical Elevation (Subtle hairline + deep dark shadow) */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.6);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.75);
-  --shadow-xl: 0 24px 48px rgba(0, 0, 0, 0.85);
-  --shadow-2xl: 0 32px 64px rgba(0, 0, 0, 0.95);
-  --shadow-inset: inset 0 1px 1px 0 rgba(255, 255, 255, 0.05);
-  --shadow-inset-dark: inset 0 2px 4px 0 rgba(0, 0, 0, 0.5);
-  
-  /* Crisp 2px outline for speaking indicator - Zero blurry halo */
-  --shadow-speaking: 0 0 0 2px var(--accent);
+  /* Discord Elevation Shadows */
+  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.24);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.52);
+  --shadow-xl: 0 16px 36px rgba(0, 0, 0, 0.62);
+  --shadow-2xl: 0 24px 48px rgba(0, 0, 0, 0.72);
+  --shadow-inset: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  --shadow-inset-dark: inset 0 1px 3px 0 rgba(0, 0, 0, 0.45);
 
-  /* Linear Controlled Corner Radii Scale */
-  --radius-xs: 4px;                         /* Small chips, status badges */
-  --radius-sm: 6px;                         /* Inline tags */
-  --radius-md: 8px;                         /* All buttons, form inputs */
-  --radius-lg: 12px;                        /* Pricing cards, feature cards, containers */
-  --radius-xl: 16px;                        /* Product screenshot panels, large modals */
-  --radius-2xl: 24px;                       /* Oversized CTA banners */
-  --radius-pill: 9999px;                    /* Pricing tab toggles, status pills */
+  /* Crisp 2px Discord green speaking ring */
+  --shadow-speaking: 0 0 0 2px var(--speaking-indicator);
 
-  /* Typography Scale (SF Pro / Inter typography stack) */
-  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
-  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
-  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  /* Architectural Border Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-pill: 9999px;
 
-  /* Type Scale */
+  /* Authentic Discord Typography Stack */
+  --font-display: 'gg sans', 'Noto Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-body: 'gg sans', 'Noto Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-ui: 'gg sans', 'Noto Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+
+  /* Type Scale (Discord Desktop Proportions) */
   --font-size-xs: 11px;
   --font-size-sm: 12px;
-  --font-size-base: 13px;
-  --font-size-md: 14px;
+  --font-size-base: 14px;
+  --font-size-md: 15px;
   --font-size-lg: 16px;
   --font-size-xl: 18px;
-  --font-size-2xl: 22px;
-  --font-size-3xl: 28px;
-  --font-size-4xl: 36px;
+  --font-size-2xl: 20px;
+  --font-size-3xl: 24px;
+  --font-size-4xl: 32px;
 
   /* Line Heights */
   --leading-none: 1;
-  --leading-tight: 1.2;
-  --leading-normal: 1.5;
-  --leading-relaxed: 1.625;
+  --leading-tight: 1.25;
+  --leading-normal: 1.375;
+  --leading-relaxed: 1.5;
 
-  /* Linear Letter Spacing (Measured negative tracking on display type) */
-  --tracking-tighter: -0.035em;
-  --tracking-tight: -0.02em;
-  --tracking-normal: -0.005em;
-  --tracking-wide: 0.015em;
-  --tracking-wider: 0.03em;
+  /* Letter Spacing */
+  --tracking-tighter: -0.02em;
+  --tracking-tight: -0.01em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.02em;
+  --tracking-wider: 0.04em;
 
   /* Spacing Scale (4px base unit) */
   --space-1: 4px;
@@ -192,16 +199,16 @@
   --transition-fast: 120ms cubic-bezier(0.16, 1, 0.3, 1);
   --transition-normal: 180ms cubic-bezier(0.16, 1, 0.3, 1);
   --transition-slow: 280ms cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-bounce: 220ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-bounce: 200ms cubic-bezier(0.2, 0, 0, 1);
   --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* Layout Dimensions (Discord-Standard Proportions & Ergonomics) */
+  /* Layout Dimensions (Official Discord Desktop Proportions) */
   --server-sidebar-width: 72px;
   --server-icon-size: 48px;
   --channel-sidebar-width: 240px;
   --member-sidebar-width: 240px;
   --topbar-height: 48px;
-  --userbar-height: 54px;
+  --userbar-height: 52px;
 
   /* Mobile Layout & Ergonomic Tokens */
   --mobile-bottom-nav-height: 56px;
@@ -215,30 +222,55 @@
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-left: env(safe-area-inset-left, 0px);
   --safe-area-right: env(safe-area-inset-right, 0px);
-}
 
+  /* Unified Monotonic Z-Index Layer Scale (Zero Collisions) */
+  --z-base: 1;
+  --z-sticky: 10;
+  --z-sidebar: 20;
+  --z-rail: 30;
+  --z-topbar: 40;
+  --z-drawer: 50;
+  --z-floating: 60;
+  --z-popover: 200;
+  --z-toast: 400;
+  --z-sheet: 600;
+  --z-profile: 800;
+  --z-modal: 1000;
+  --z-context-menu: 1200;
+  --z-lightbox: 1400;
+  --z-tooltip: 1600;
+}
 
 /* ====================================================================
-   USER PREFERENCE THEMES & INTERFACE DENSITY
+   OPTIONAL DISCORD ONYX / MIDNIGHT THEME (data-theme="charcoal")
    ==================================================================== */
 :root[data-theme="charcoal"] {
-  --canvas: #0b0c0f;
-  --surface-1: #13151a;
-  --surface-2: #181b21;
-  --surface-3: #1e2128;
-  --surface-4: #22262e;
-  --hairline: #2a2e36;
-  --hairline-strong: #3a3f4a;
-  --hairline-tertiary: #464c59;
+  --canvas: #070709;
+  --surface-1: #0c0c0f;
+  --surface-2: #121216;
+  --surface-3: #18181d;
+  --surface-4: #09090b;
+  --bg-secondary-alt: #0f0f13;
+  --bg-composer: #202026;
+  --bg-modifier-hover: #222228;
+  --bg-modifier-active: #27272e;
+  --bg-modifier-selected: #2d2d36;
+  --bg-input: #0c0c0f;
+  --hairline: rgba(255, 255, 255, 0.06);
+  --hairline-strong: rgba(255, 255, 255, 0.12);
+  --hairline-tertiary: #3a3a44;
 }
 
+/* ====================================================================
+   INTERFACE DENSITY (data-density="compact")
+   ==================================================================== */
 :root[data-density="compact"] .message-item-container {
   padding-top: 2px;
   padding-bottom: 2px;
 }
 
 :root[data-density="compact"] .message-item-container:not(.grouped-msg) {
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 :root[data-density="compact"] .channel-item {

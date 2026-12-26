@@ -444,7 +444,7 @@ export const MessageItem: React.FC<MessageItemProps> = React.memo(({
               <Avatar
                 src={message.author?.avatarUrl}
                 name={authorName}
-                size={36}
+                size={40}
                 status={message.author?.status}
                 showStatus={false}
               />

@@ -2,8 +2,8 @@
 @import './reset.css';
 
 /* ====================================================================
-   MEETWO GLOBAL STYLES (LINEAR DESIGN SYSTEM SPECIFICATION)
-   Canvas: #010102 | Accent: #5e6ad2 | Hairlines: #23252a
+   MEETWO GLOBAL STYLES (AUTHENTIC DISCORD DARK / ASH DESIGN SYSTEM)
+   Rail: #1e1f22 | Sidebar: #2b2d31 | Main: #313338 | Blurple: #5865f2
    ==================================================================== */
 
 /* Deep near-black canvas foundation */
@@ -17,10 +17,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Linear-Precision Subtle Scrollbars */
+/* Discord-style Scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -28,17 +28,22 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--hairline-strong);
+  background: #1a1b1e;
+  border: 2px solid transparent;
+  background-clip: padding-box;
   border-radius: var(--radius-pill);
-  transition: background var(--transition-fast);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--hairline-tertiary);
+  background: #111214;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:active {
-  background: var(--accent);
+  background: #0d0e10;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 /* Linear Lavender High-Contrast Selection */

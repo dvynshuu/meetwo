@@ -240,28 +240,82 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
         )}
       </div>
 
-      {/* Right: Actions, Quick Switcher, Connection indicator */}
+      {/* Right: Authentic Discord Channel Toolbar + Inline Search Box */}
       <div className="top-app-bar-actions">
-        {/* Discreet Connection Status Indicator */}
-        <div style={{ position: 'relative' }} ref={statusRef}>
+        {/* Pinned Messages Trigger */}
+        {viewMode === 'server' && (
+          <Tooltip content="Pinned Messages" position="bottom">
+            <button
+              className={`icon-btn ${showPinnedMessages ? 'active' : ''}`}
+              onClick={() => setShowPinnedMessages(!showPinnedMessages)}
+              aria-label="Pinned Messages"
+              aria-expanded={showPinnedMessages}
+            >
+              <Pin size={18} style={{ transform: 'rotate(45deg)' }} />
+            </button>
+          </Tooltip>
+        )}
+
+        {/* Toggle Member List (shown only in server view mode) */}
+        {viewMode === 'server' && (
+          <Tooltip content={showMemberList ? 'Hide Member List' : 'Show Member List'} position="bottom">
+            <button
+              className={`icon-btn ${showMemberList ? 'active' : ''}`}
+              onClick={onToggleMemberList}
+              aria-label="Toggle Member List"
+            >
+              <Users size={18} />
+            </button>
+          </Tooltip>
+        )}
+
+        {/* Discord-style Compact Search Input Well */}
+        <button
+          type="button"
+          className="discord-header-search"
+          onClick={onOpenSearch}
+          title="Search messages"
+          aria-label="Search messages"
+        >
+          <span>Search</span>
+          <Search size={14} />
+        </button>
+
+        {/* Inbox Quick Trigger */}
+        <Tooltip content="Inbox" position="bottom">
           <button
-            className="connection-status-indicator"
-            onClick={() => setShowStatusPopover(!showStatusPopover)}
-            title={`Connection Status: ${connectionLabel}`}
-            aria-expanded={showStatusPopover}
-            aria-haspopup="dialog"
+            className="icon-btn"
+            onClick={() => {
+              if (onSelectHomeTab) onSelectHomeTab('inbox');
+            }}
+            aria-label="Inbox"
+            style={{ position: 'relative' }}
           >
-            <span
-              className={`status-indicator-dot ${isReconnecting ? 'reconnecting' : ''}`}
-            />
-            <span className="truncate">{connectionLabel}</span>
+            <Bell size={18} />
+            {unreadMentionCount > 0 && (
+              <span className="topbar-badge-dot" />
+            )}
           </button>
+        </Tooltip>
+
+        {/* Connection & Quick Switcher tucked neatly into More Options */}
+        <div style={{ position: 'relative' }} ref={statusRef}>
+          <Tooltip content={`Quick Switcher (${shortcutLabel})`} position="bottom">
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onOpenQuickSwitcher}
+              aria-label={`Quick Switcher (${shortcutLabel})`}
+            >
+              <Sparkles size={17} />
+            </button>
+          </Tooltip>
 
           {showStatusPopover && (
             <div className="connection-popover" role="dialog" aria-label="System Health">
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <CheckCircle2 size={14} style={{ color: 'var(--status-online)' }} />
-                <span style={{ fontSize: 13, fontWeight: 600 }}>System Health</span>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Voice & Media Health</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -302,46 +356,6 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
           )}
         </div>
 
-        {/* Quick Jump / Switcher Trigger (Ctrl+K / Cmd+K) */}
-        <button
-          className="command-trigger-bar"
-          onClick={onOpenQuickSwitcher}
-          title={`Quick Switcher (${shortcutLabel})`}
-          aria-label={`Quick Switcher (${shortcutLabel})`}
-        >
-          <Search size={13} />
-          <span>Quick Switcher</span>
-          <span className="command-shortcut-badge">{shortcutLabel}</span>
-        </button>
-
-        {/* Direct Search Messages Trigger */}
-        <Tooltip content="Search Messages">
-          <button
-            className="icon-btn"
-            onClick={onOpenSearch}
-            aria-label="Search Messages"
-          >
-            <Search size={16} />
-          </button>
-        </Tooltip>
-
-        {/* Inbox Quick Trigger */}
-        <Tooltip content="Inbox & Mentions">
-          <button
-            className="icon-btn"
-            onClick={() => {
-              if (onSelectHomeTab) onSelectHomeTab('inbox');
-            }}
-            aria-label="Inbox"
-            style={{ position: 'relative' }}
-          >
-            <Bell size={16} />
-            {unreadMentionCount > 0 && (
-              <span className="topbar-badge-dot" />
-            )}
-          </button>
-        </Tooltip>
-
         {/* Secondary Context Menu */}
         <div style={{ position: 'relative' }} ref={moreMenuRef}>
           <button
@@ -352,7 +366,7 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
             aria-expanded={showMoreMenu}
             aria-haspopup="true"
           >
-            <MoreHorizontal size={16} />
+            <MoreHorizontal size={18} />
           </button>
 
           {showMoreMenu && (
@@ -360,13 +374,13 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
               <button
                 onClick={() => {
                   setShowMoreMenu(false);
-                  onOpenSearch();
+                  onOpenQuickSwitcher();
                 }}
                 className="dropdown-item"
                 role="menuitem"
               >
                 <Search size={14} />
-                <span>Search Messages</span>
+                <span>Quick Switcher ({shortcutLabel})</span>
               </button>
 
               <button
@@ -390,7 +404,7 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
                 role="menuitem"
               >
                 <UserPlus size={14} />
-                <span>Invite Members</span>
+                <span>Invite People</span>
               </button>
 
               <button
@@ -410,44 +424,29 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
               <button
                 onClick={() => {
                   setShowMoreMenu(false);
+                  setShowStatusPopover(true);
+                }}
+                className="dropdown-item"
+                role="menuitem"
+              >
+                <span className={`status-indicator-dot ${isReconnecting ? 'reconnecting' : isFailed ? 'disconnected' : ''}`} />
+                <span>Connection: {connectionLabel}</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setShowMoreMenu(false);
                   onOpenCommandPalette();
                 }}
                 className="dropdown-item"
                 role="menuitem"
               >
                 <Sparkles size={14} />
-                <span>Action Palette (Ctrl+Shift+K)</span>
+                <span>Action Palette</span>
               </button>
             </div>
           )}
         </div>
-
-        {/* Pinned Messages Trigger */}
-        {viewMode === 'server' && (
-          <Tooltip content="Pinned Messages">
-            <button
-              className={`icon-btn ${showPinnedMessages ? 'active' : ''}`}
-              onClick={() => setShowPinnedMessages(!showPinnedMessages)}
-              aria-label="Pinned Messages"
-              aria-expanded={showPinnedMessages}
-            >
-              <Pin size={16} style={{ transform: 'rotate(45deg)' }} />
-            </button>
-          </Tooltip>
-        )}
-
-        {/* Toggle Member List (shown only in server view mode) */}
-        {viewMode === 'server' && (
-          <Tooltip content="Toggle Member List">
-            <button
-              className={`icon-btn ${showMemberList ? 'active' : ''}`}
-              onClick={onToggleMemberList}
-              aria-label="Toggle Member List"
-            >
-              <Users size={16} />
-            </button>
-          </Tooltip>
-        )}
       </div>
 
       {/* Pinned Messages Popover Flyout (server channels only) */}

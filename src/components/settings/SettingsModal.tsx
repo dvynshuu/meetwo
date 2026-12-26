@@ -1502,13 +1502,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       padding: 12,
                       textAlign: 'left',
                       borderRadius: 'var(--radius-sm)',
-                      background: '#010102',
+                      background: '#313338',
                       border: `2px solid ${theme === 'dark' ? 'var(--accent)' : 'var(--hairline)'}`,
                       cursor: 'pointer',
                     }}
                   >
-                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>Linear Dark (Default)</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Near-black canvas with lavender-blue accent</div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>Discord Dark (Default)</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Classic Ash palette with Blurple accent</div>
                   </button>
                   <button
                     type="button"
@@ -1517,13 +1517,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       padding: 12,
                       textAlign: 'left',
                       borderRadius: 'var(--radius-sm)',
-                      background: '#111216',
+                      background: '#121216',
                       border: `2px solid ${theme === 'charcoal' ? 'var(--accent)' : 'var(--hairline)'}`,
                       cursor: 'pointer',
                     }}
                   >
-                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)' }}>Linear Charcoal</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Subtle elevated surface tone</div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)' }}>Discord Onyx</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Deep midnight dark surface contrast</div>
                   </button>
                 </div>
               </div>
