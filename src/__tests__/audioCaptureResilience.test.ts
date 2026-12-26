@@ -278,7 +278,7 @@ describe('Audio Capture & DSP Resilience Suite', () => {
       const mockStream = new MockMediaStream([mockTrack]);
 
       let attemptCount = 0;
-      const getUserMediaMock = vi.fn().mockImplementation(async (constraints: MediaStreamConstraints) => {
+      const getUserMediaMock = vi.fn().mockImplementation(async (_constraints: MediaStreamConstraints) => {
         attemptCount++;
         if (attemptCount === 1) {
           // Tier 1 (Studio 48kHz) fails due to hardware restriction
@@ -319,7 +319,7 @@ describe('Audio Capture & DSP Resilience Suite', () => {
       const mockStream = new MockMediaStream([mockTrack]);
 
       let attemptCount = 0;
-      const getUserMediaMock = vi.fn().mockImplementation(async (constraints: MediaStreamConstraints) => {
+      const getUserMediaMock = vi.fn().mockImplementation(async (_constraints: MediaStreamConstraints) => {
         attemptCount++;
         if (attemptCount === 1) {
           throw new DOMException('Studio constraints rejected', 'OverconstrainedError');

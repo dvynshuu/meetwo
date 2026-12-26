@@ -98,14 +98,12 @@ export function mungeOpusSDP(sdp: string, options: OpusSDPOptions = {}): string 
   }
   const opusPt = opusPayloadMatch[1];
 
-  let fmtpFound = false;
   const newLines: string[] = [];
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
 
     if (line.startsWith(`a=fmtp:${opusPt}`)) {
-      fmtpFound = true;
       const params = new Map<string, string>();
       const rawParams = line.substring(`a=fmtp:${opusPt} `.length).split(';');
       rawParams.forEach((p) => {
@@ -134,7 +132,6 @@ export function mungeOpusSDP(sdp: string, options: OpusSDPOptions = {}): string 
       if (line.startsWith(`a=rtpmap:${opusPt} `) && !sdp.includes(`a=fmtp:${opusPt}`)) {
         const paramStr = `minptime=${minPtime};ptime=${ptime};maxptime=${maxPtime};useinbandfec=${inbandFec ? '1' : '0'};usedtx=${dtx ? '1' : '0'};maxaveragebitrate=${maxBitrate};stereo=${stereo ? '1' : '0'};sprop-stereo=${stereo ? '1' : '0'};cbr=${cbr ? '1' : '0'}`;
         newLines.push(`a=fmtp:${opusPt} ${paramStr}`);
-        fmtpFound = true;
       }
     }
   }
@@ -662,6 +659,9 @@ export function playSpeakerTestChime(outputDeviceId?: string, volume: number = 1
       }
 
       const ctx = new AudioCtx();
+      if (outputDeviceId && typeof (ctx as any).setSinkId === 'function') {
+        (ctx as any).setSinkId(outputDeviceId).catch(() => {});
+      }
       const gain = ctx.createGain();
       const masterVol = Math.max(0.01, Math.min(1.0, volume / 100)) * 0.35;
 

@@ -36,26 +36,53 @@ const RemoteAudioTrack: React.FC<RemoteAudioTrackProps> = ({
       });
     }
 
+    let isDisposed = false;
+    let resumeHandler: (() => void) | null = null;
+
+    const cleanupResumeListeners = () => {
+      if (resumeHandler) {
+        window.removeEventListener('click', resumeHandler);
+        window.removeEventListener('keydown', resumeHandler);
+        resumeHandler = null;
+      }
+    };
+
     const attemptPlay = () => {
       const playPromise = audioEl.play();
       if (playPromise !== undefined) {
         playPromise.catch((err) => {
-          if (err.name !== 'AbortError') {
-            console.warn(`[RemoteAudioTrack] Audio play suspended for ${id}:`, err.name);
-            const resumeAudio = () => {
+          if (isDisposed || err.name === 'AbortError') return;
+          console.warn(`[RemoteAudioTrack] Audio play suspended for ${id}:`, err.name);
+          cleanupResumeListeners();
+          resumeHandler = () => {
+            if (!isDisposed) {
               audioEl.play().catch(() => {});
-              window.removeEventListener('click', resumeAudio);
-              window.removeEventListener('keydown', resumeAudio);
-            };
-            window.addEventListener('click', resumeAudio, { once: true });
-            window.addEventListener('keydown', resumeAudio, { once: true });
-          }
+            }
+            cleanupResumeListeners();
+          };
+          window.addEventListener('click', resumeHandler, { once: true });
+          window.addEventListener('keydown', resumeHandler, { once: true });
         });
       }
     };
 
     attemptPlay();
+
+    return () => {
+      isDisposed = true;
+      cleanupResumeListeners();
+    };
   }, [id, stream, isDeafened, sinkId, volume]);
+
+  // Detach srcObject on unmount to release remote track references
+  useEffect(() => {
+    const audioEl = audioRef.current;
+    return () => {
+      if (audioEl) {
+        audioEl.srcObject = null;
+      }
+    };
+  }, []);
 
   return (
     <audio

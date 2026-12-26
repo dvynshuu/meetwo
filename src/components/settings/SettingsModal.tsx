@@ -18,14 +18,13 @@ interface SettingsModalProps {
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
-  const { currentUser, updateProfile, switchDemoUser, isDemoMode } = useAuth();
+  const { currentUser, updateProfile } = useAuth();
   const {
     activeRoomId,
     localStream,
     deviceSettings,
     updateSettings,
     audioLevel,
-    isSpeaking,
     gateState,
     connectionStats,
     isAudioMuted,
@@ -37,6 +36,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   } = useMedia();
 
   const [activeTab, setActiveTab] = useState<'account' | 'voice_video' | 'appearance' | 'notifications'>('account');
+  const [theme, setTheme] = useState<'dark' | 'charcoal'>(() => {
+    try {
+      return localStorage.getItem('mw:theme') === 'charcoal' ? 'charcoal' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+  const [density, setDensity] = useState<'comfortable' | 'compact'>(() => {
+    try {
+      return localStorage.getItem('mw:density') === 'compact' ? 'compact' : 'comfortable';
+    } catch {
+      return 'comfortable';
+    }
+  });
+
+  const handleSelectTheme = (nextTheme: 'dark' | 'charcoal') => {
+    setTheme(nextTheme);
+    document.documentElement.setAttribute('data-theme', nextTheme);
+    try {
+      localStorage.setItem('mw:theme', nextTheme);
+    } catch {}
+  };
+
+  const handleSelectDensity = (nextDensity: 'comfortable' | 'compact') => {
+    setDensity(nextDensity);
+    document.documentElement.setAttribute('data-density', nextDensity);
+    try {
+      localStorage.setItem('mw:density', nextDensity);
+    } catch {}
+  };
 
   // Account State
   const [displayName, setDisplayName] = useState(currentUser?.displayName || '');
@@ -57,7 +86,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   // Dedicated Microphone Test & Live Input Monitor
   const [isHearSelf, setIsHearSelf] = useState(false);
   const [testMicLevel, setTestMicLevel] = useState(0);
-  const [testIsSpeaking, setTestIsSpeaking] = useState(false);
+  const [, setTestIsSpeaking] = useState(false);
   const [testGateState, setTestGateState] = useState<'open' | 'attenuated'>('attenuated');
   const [micError, setMicError] = useState<string | null>(null);
   const [isHardwareMuted, setIsHardwareMuted] = useState(false);
@@ -365,7 +394,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   };
 
   const effectiveAudioLevel = activeRoomId ? audioLevel : testMicLevel;
-  const effectiveIsSpeaking = activeRoomId ? isSpeaking : testIsSpeaking;
   const effectiveGateState = activeRoomId ? gateState : testGateState;
 
   return (
@@ -1467,36 +1495,46 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <div className="input-group">
                 <label className="input-label">Theme</label>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                  <div
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTheme('dark')}
                     style={{
                       padding: 12,
+                      textAlign: 'left',
                       borderRadius: 'var(--radius-sm)',
-                      background: 'var(--bg-main)',
-                      border: '2px solid var(--accent)',
+                      background: '#010102',
+                      border: `2px solid ${theme === 'dark' ? 'var(--accent)' : 'var(--hairline)'}`,
                       cursor: 'pointer',
                     }}
                   >
                     <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>Linear Dark (Default)</div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Near-black canvas with lavender-blue accent</div>
-                  </div>
-                  <div
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTheme('charcoal')}
                     style={{
                       padding: 12,
+                      textAlign: 'left',
                       borderRadius: 'var(--radius-sm)',
-                      background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
+                      background: '#111216',
+                      border: `2px solid ${theme === 'charcoal' ? 'var(--accent)' : 'var(--hairline)'}`,
                       cursor: 'pointer',
                     }}
                   >
                     <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-secondary)' }}>Linear Charcoal</div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Subtle elevated surface tone</div>
-                  </div>
+                  </button>
                 </div>
               </div>
 
               <div className="input-group">
                 <label className="input-label">Interface Density</label>
-                <select className="input-field" defaultValue="comfortable">
+                <select
+                  className="input-field"
+                  value={density}
+                  onChange={(e) => handleSelectDensity(e.target.value as 'comfortable' | 'compact')}
+                >
                   <option value="comfortable">Comfortable (Default)</option>
                   <option value="compact">Compact (Higher message density)</option>
                 </select>

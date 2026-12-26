@@ -26,7 +26,7 @@ export const HomeSidebar: React.FC<HomeSidebarProps> = ({
   onStartNewDM,
 }) => {
   const { currentUser } = useAuth();
-  const { conversations, activeConversationId, selectConversation, totalUnreadDMs, friends } = useDM();
+  const { conversations, activeConversationId, selectConversation, friends } = useDM();
   const { unreadMentionCount } = useInbox();
   const [filterQuery, setFilterQuery] = useState('');
 

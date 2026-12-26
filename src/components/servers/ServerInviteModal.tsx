@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { useServer } from '../../app/providers/ServerContext';
-import { Invite, Server } from '../../types';
+import { Invite } from '../../types';
 import {
   Copy,
   Check,
@@ -70,7 +70,7 @@ export const ServerInviteModal: React.FC<ServerInviteModalProps> = ({ isOpen, on
   };
 
   const handleOpenLink = () => {
-    window.open(inviteUrl, '_blank');
+    window.open(inviteUrl, '_blank', 'noopener,noreferrer');
   };
 
   const handleApplySettings = () => {

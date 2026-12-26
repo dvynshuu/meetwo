@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Message } from '../../types';
 import { Avatar } from '../ui/Avatar';
 import { useAuth } from '../../app/providers/AuthContext';
 import { ThreadService, ThreadReply } from '../../lib/services/threadService';
+import { MarkdownContent } from './MarkdownContent';
 import { MessageSquare, X, Send, CornerDownRight } from 'lucide-react';
 
 interface ThreadDrawerProps {
@@ -20,6 +21,18 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
   const [replies, setReplies] = useState<ThreadReply[]>([]);
   const [newReply, setNewReply] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  // Close thread drawer on Escape
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   // Fetch real thread replies from ThreadService
   useEffect(() => {
@@ -27,6 +40,7 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
 
     let isMounted = true;
     setIsLoading(true);
+    setSendError(null);
 
     ThreadService.getThreadReplies(parentMessage.id, parentMessage.channelId).then((data) => {
       if (isMounted) {
@@ -49,7 +63,13 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
       isMounted = false;
       unsubscribe();
     };
-  }, [isOpen, parentMessage?.id]);
+  }, [isOpen, parentMessage?.id, parentMessage?.channelId]);
+
+  useEffect(() => {
+    if (isOpen && replies.length > 0) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [isOpen, replies.length]);
 
   if (!isOpen || !parentMessage) return null;
 
@@ -58,7 +78,7 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
     if (!newReply.trim() || !currentUser) return;
 
     const content = newReply.trim();
-    setNewReply('');
+    setSendError(null);
 
     try {
       const savedReply = await ThreadService.sendThreadReply(
@@ -68,12 +88,14 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
         content
       );
 
+      setNewReply('');
       setReplies((prev) => {
         if (prev.some((r) => r.id === savedReply.id)) return prev;
         return [...prev, savedReply];
       });
     } catch (err) {
       console.error('[ThreadDrawer] Send reply error:', err);
+      setSendError('Failed to send reply. Please try again.');
     }
   };
 
@@ -86,7 +108,7 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
           <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Thread</h3>
           {replies.length > 0 && <span className="side-drawer-badge">{replies.length}</span>}
         </div>
-        <button className="icon-btn" onClick={onClose} title="Close Thread">
+        <button className="icon-btn" onClick={onClose} title="Close Thread" aria-label="Close thread">
           <X size={18} />
         </button>
       </div>
@@ -110,9 +132,9 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
               })}
             </span>
           </div>
-          <p style={{ fontSize: 13, color: 'var(--text-primary)', margin: 0, lineHeight: 1.45 }}>
-            {parentMessage.content}
-          </p>
+          <div style={{ fontSize: 13, color: 'var(--text-primary)', margin: 0, lineHeight: 1.45 }}>
+            <MarkdownContent content={parentMessage.content} />
+          </div>
         </div>
 
         {/* Divider */}
@@ -152,17 +174,21 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
                   <span style={{ fontSize: 12, fontWeight: 600 }}>{r.authorName}</span>
                   <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{r.createdAt}</span>
                 </div>
-                <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
-                  {r.content}
-                </p>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
+                  <MarkdownContent content={r.content} />
+                </div>
               </div>
             ))}
+            <div ref={bottomRef} />
           </div>
         )}
       </div>
 
       {/* Reply Input Footer */}
-      <footer className="side-drawer-footer">
+      <footer className="side-drawer-footer" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
+        {sendError && (
+          <span style={{ fontSize: 11, color: 'var(--danger)' }}>{sendError}</span>
+        )}
         <form onSubmit={handleSend} style={{ display: 'flex', gap: 8, width: '100%' }}>
           <input
             type="text"
@@ -177,6 +203,7 @@ export const ThreadDrawer: React.FC<ThreadDrawerProps> = ({
             className="btn btn-primary"
             style={{ padding: '0 14px', borderRadius: 'var(--radius-sm)' }}
             disabled={!newReply.trim()}
+            aria-label="Send reply"
           >
             <Send size={14} />
           </button>

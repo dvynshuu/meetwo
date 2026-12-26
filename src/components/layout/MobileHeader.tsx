@@ -37,7 +37,6 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   onOpenSearch,
   onOpenMemberList,
   onBackFromDM,
-  onOpenSettings,
 }) => {
   const { activeServer, activeChannel } = useServer();
   const { activeConversation, activeConversationId } = useDM();

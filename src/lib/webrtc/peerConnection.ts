@@ -821,7 +821,6 @@ export class PeerConnectionManager implements ITransportAdapter {
       const activeVideoTrack =
         this.screenStream?.getVideoTracks().find((t) => t.readyState === 'live') ||
         this.localStream?.getVideoTracks().find((t) => t.readyState === 'live');
-      const activeAudioTrack = this.localStream?.getAudioTracks().find((t) => t.readyState === 'live');
 
       let localRes: string | undefined;
       let localFps: number | undefined;
@@ -835,9 +834,6 @@ export class PeerConnectionManager implements ITransportAdapter {
           localFps = Math.round(settings.frameRate);
         }
       }
-
-      const defaultAudioCodec = activeAudioTrack && activeAudioTrack.enabled ? 'Opus 48kHz' : undefined;
-      const defaultVideoCodec = activeVideoTrack && activeVideoTrack.enabled ? 'VP8 / H.264' : undefined;
 
       // 2. Solo mode: User is in the room without remote peers (waiting for friends)
       if (this.peerSessions.size === 0) {

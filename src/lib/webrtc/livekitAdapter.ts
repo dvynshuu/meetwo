@@ -355,7 +355,7 @@ export class LiveKitSFUAdapter implements ITransportAdapter {
     }
   }
 
-  setAudioProfile(profile: AudioCompressionProfile, stereo: boolean = true): void {
+  setAudioProfile(profile: AudioCompressionProfile, _stereo: boolean = true): void {
     if (!this.room) return;
     const bitrateMap: Record<AudioCompressionProfile, number> = {
       high_compression: 64_000,

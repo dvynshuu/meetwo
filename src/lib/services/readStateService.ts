@@ -9,7 +9,6 @@ export interface ReadMarker {
 
 export class ReadStateService {
   private static localReadCache = new Map<string, string>(); // Key: channelId or convoId -> lastReadAt
-  private static isHydrated = false;
 
   /**
    * Hydrates the read state cache from the authoritative PostgreSQL database.
@@ -21,7 +20,6 @@ export class ReadStateService {
       for (const [k, v] of Object.entries(serverReads)) {
         this.localReadCache.set(k, v);
       }
-      this.isHydrated = true;
     } catch (e) {
       console.warn('[ReadStateService] Failed to hydrate read states:', e);
     }

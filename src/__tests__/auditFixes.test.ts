@@ -72,4 +72,29 @@ describe('Meetwo Audit Regression Suite', () => {
       expect(uuidPattern.test('dm-arbitrary-room')).toBe(false);
     });
   });
+
+  describe('Iteration 2 regression checks', () => {
+    it('computes toggle-solved state strictly from target post ID, not active post', () => {
+      const posts = [
+        { id: 'p1', isSolved: true },
+        { id: 'p2', isSolved: false },
+      ];
+      const toggleNext = (postId: string, selectedPost?: { id: string; isSolved: boolean } | null) => {
+        const target = posts.find((p) => p.id === postId) || (selectedPost?.id === postId ? selectedPost : undefined);
+        return !target?.isSolved;
+      };
+      expect(toggleNext('p1', null)).toBe(false);
+      expect(toggleNext('p2', { id: 'p1', isSolved: true })).toBe(true);
+    });
+
+    it('renders truthful fallback when video track settings lack resolution', () => {
+      const formatRes = (settings?: { width?: number; height?: number; frameRate?: number }) =>
+        settings?.width && settings?.height
+          ? `${settings.width} × ${settings.height}${settings.frameRate ? ` • ${Math.round(settings.frameRate)} FPS` : ''}`
+          : 'Resolution unavailable';
+
+      expect(formatRes(undefined)).toBe('Resolution unavailable');
+      expect(formatRes({ width: 1920, height: 1080, frameRate: 60 })).toBe('1920 × 1080 • 60 FPS');
+    });
+  });
 });

@@ -70,7 +70,7 @@ export class StorageService {
     if (onProgress) onProgress(20);
 
     if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase.storage
+      const { error } = await supabase.storage
         .from(this.bucketName)
         .upload(storagePath, file, {
           cacheControl: '3600',

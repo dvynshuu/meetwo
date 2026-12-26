@@ -19,7 +19,6 @@ interface HomeDashboardProps {
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onNavigateToDestination,
   onOpenQuickSwitcher,
-  onGoToFriends,
   onNavigateToChannel,
   onSelectServer,
   onOpenCreateServer,

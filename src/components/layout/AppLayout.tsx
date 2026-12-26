@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { ServerSidebar } from './ServerSidebar';
 import { ChannelSidebar } from './ChannelSidebar';
 import { HomeSidebar, HomeTab } from './HomeSidebar';
@@ -216,6 +216,16 @@ export const AppLayout: React.FC = () => {
     }
   }, [activeServer?.id, activeServer?.ownerId, currentUser?.id]);
 
+  // Hydrate persisted Appearance preferences (theme & density)
+  useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem('mw:theme') || 'dark';
+      const savedDensity = localStorage.getItem('mw:density') || 'comfortable';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      document.documentElement.setAttribute('data-density', savedDensity);
+    } catch {}
+  }, []);
+
   // Global Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -244,6 +254,14 @@ export const AppLayout: React.FC = () => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'e' && !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) {
         e.preventDefault();
         toggleVideo();
+        return;
+      }
+
+      // Ctrl+, / Cmd+,: Open Settings
+      if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+        e.preventDefault();
+        if (isMobile) setMobileSettingsOpen((prev) => !prev);
+        else setSettingsOpen((prev) => !prev);
         return;
       }
 

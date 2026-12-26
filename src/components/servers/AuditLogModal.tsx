@@ -3,7 +3,7 @@ import { Modal } from '../ui/Modal';
 import { serverRepository } from '../../lib/repositories';
 import { useServer } from '../../app/providers/ServerContext';
 import { AuditLogEntry } from '../../types';
-import { Shield, Clock, Search, Filter, UserCheck } from 'lucide-react';
+import { Shield, Clock, Search, UserCheck } from 'lucide-react';
 
 interface AuditLogModalProps {
   isOpen: boolean;

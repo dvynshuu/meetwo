@@ -124,7 +124,7 @@
   color: var(--text-muted);
   border: 1px dashed var(--hairline-strong);
   cursor: pointer;
-  transition: all var(--transition-bounce), border-radius var(--transition-normal);
+  transition: background-color var(--transition-bounce), border-color var(--transition-bounce), color var(--transition-bounce), transform var(--transition-bounce), border-radius var(--transition-normal);
 }
 
 .create-server-btn:hover,
@@ -277,7 +277,7 @@
   font-size: 13.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 
 .channel-item:hover {
@@ -455,7 +455,7 @@
   border-radius: var(--radius-xs);
   cursor: pointer;
   border: 1px solid var(--danger-border);
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
   flex-shrink: 0;
 }
 
@@ -577,7 +577,7 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 
 .user-bar-actions .icon-btn:hover {
@@ -703,7 +703,7 @@
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 
 .connection-status-indicator:hover {
@@ -1017,7 +1017,7 @@
   font-size: 14px;
   cursor: pointer;
   max-width: 220px;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 
 .mobile-header-channel-picker-btn:hover {
@@ -1067,7 +1067,7 @@
   color: var(--text-secondary);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 
 .mobile-header-icon-btn:hover {
@@ -1286,7 +1286,7 @@
   justify-content: center;
   cursor: pointer;
   border: 1px solid var(--border-medium);
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 
 .mobile-mini-call-btn:active {
@@ -1312,7 +1312,7 @@
   font-weight: 700;
   cursor: pointer;
   border: none;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 
 .mobile-mini-call-return-btn:active {
@@ -1450,7 +1450,7 @@
   color: var(--text-muted);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 
 .bottom-sheet-close-btn:active {
@@ -1480,7 +1480,7 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 
 .mobile-sheet-action-btn:active {
@@ -1623,7 +1623,7 @@
   border-radius: var(--radius-md);
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 
 .mobile-channel-row:hover,
@@ -1736,7 +1736,7 @@
   border: none;
   cursor: pointer;
   flex-shrink: 0;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 
 .mobile-dm-new-btn:active {
@@ -1975,7 +1975,7 @@
   border: none;
   cursor: pointer;
   border-radius: var(--radius-sm);
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
 }
 
 .mobile-search-back-btn:active {

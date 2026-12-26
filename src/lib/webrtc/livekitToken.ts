@@ -48,7 +48,6 @@ export async function getLiveKitToken(params: TokenRequestParams): Promise<strin
   const env = (import.meta as any).env || {};
   const tokenEndpoint = env.VITE_LIVEKIT_TOKEN_ENDPOINT;
   const staticToken = env.VITE_LIVEKIT_TOKEN;
-  const supabaseUrl = env.VITE_SUPABASE_URL;
 
   // Retrieve current Supabase session token
   let authToken: string | null = null;

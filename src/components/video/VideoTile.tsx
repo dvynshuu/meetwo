@@ -59,7 +59,7 @@ export const VideoTile: React.FC<VideoTileProps> = React.memo(({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showVolumeSlider]);
 
-  // Track fullscreen changes safely
+  // Track fullscreen changes safely and clear timer on unmount
   useEffect(() => {
     const handleFullscreenChange = () => {
       const isFs = document.fullscreenElement === tileRef.current;
@@ -70,7 +70,13 @@ export const VideoTile: React.FC<VideoTileProps> = React.memo(({
     };
 
     document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      if (fsBarTimeoutRef.current) {
+        clearTimeout(fsBarTimeoutRef.current);
+        fsBarTimeoutRef.current = null;
+      }
+    };
   }, []);
 
   const handleMouseMove = () => {
@@ -145,14 +151,16 @@ export const VideoTile: React.FC<VideoTileProps> = React.memo(({
     const video = videoRef.current;
     if (!video) return;
 
+    let snapTimeout: ReturnType<typeof setTimeout> | null = null;
     const onData = () => {
-      setTimeout(captureSnapshot, 250);
+      if (snapTimeout) clearTimeout(snapTimeout);
+      snapTimeout = setTimeout(captureSnapshot, 250);
     };
 
     video.addEventListener('loadeddata', onData);
     video.addEventListener('playing', onData);
 
-    let interval: any = null;
+    let interval: ReturnType<typeof setInterval> | null = null;
     if (showLocalMiniPreview) {
       interval = setInterval(captureSnapshot, 4000);
       captureSnapshot();
@@ -161,6 +169,7 @@ export const VideoTile: React.FC<VideoTileProps> = React.memo(({
     return () => {
       video.removeEventListener('loadeddata', onData);
       video.removeEventListener('playing', onData);
+      if (snapTimeout) clearTimeout(snapTimeout);
       if (interval) clearInterval(interval);
     };
   }, [isLocalScreenShare, participant.stream, showLocalMiniPreview, captureSnapshot]);
@@ -232,15 +241,13 @@ export const VideoTile: React.FC<VideoTileProps> = React.memo(({
         }`
       : `Quality: ${participant.connectionQuality?.toUpperCase() || 'GOOD'}`;
 
-  // Extract truthful screen stream track properties
+  // Extract truthful screen stream track properties (no fabricated defaults)
   const videoTrack = participant.stream?.getVideoTracks()[0];
   const trackSettings = videoTrack?.getSettings?.();
-  const screenResolution = trackSettings?.width && trackSettings?.height
-    ? `${trackSettings.width} × ${trackSettings.height}`
-    : '1080p FHD';
-  const screenFps = trackSettings?.frameRate
-    ? `${Math.round(trackSettings.frameRate)} FPS`
-    : '30 FPS';
+  const screenResolution =
+    trackSettings?.width && trackSettings?.height
+      ? `${trackSettings.width} × ${trackSettings.height}${trackSettings.frameRate ? ` • ${Math.round(trackSettings.frameRate)} FPS` : ''}`
+      : 'Resolution unavailable';
 
   const screenTitle = isLocalScreenShare
     ? 'Your Screen'

@@ -216,3 +216,33 @@
   --safe-area-left: env(safe-area-inset-left, 0px);
   --safe-area-right: env(safe-area-inset-right, 0px);
 }
+
+
+/* ====================================================================
+   USER PREFERENCE THEMES & INTERFACE DENSITY
+   ==================================================================== */
+:root[data-theme="charcoal"] {
+  --canvas: #0b0c0f;
+  --surface-1: #13151a;
+  --surface-2: #181b21;
+  --surface-3: #1e2128;
+  --surface-4: #22262e;
+  --hairline: #2a2e36;
+  --hairline-strong: #3a3f4a;
+  --hairline-tertiary: #464c59;
+}
+
+:root[data-density="compact"] .message-item-container {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+:root[data-density="compact"] .message-item-container:not(.grouped-msg) {
+  margin-top: 6px;
+}
+
+:root[data-density="compact"] .channel-item {
+  height: 28px;
+  min-height: 28px;
+  font-size: 13px;
+}

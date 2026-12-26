@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, Settings, Plus, Mic, Video as VideoIcon, X, CheckCheck, UserPlus, Shield, Users } from 'lucide-react';
 import { useMedia } from '../../app/providers/MediaContext';
-import { useServer } from '../../app/providers/ServerContext';
 import { useInbox } from '../../app/providers/InboxContext';
 
 interface CommandPaletteProps {
@@ -35,12 +34,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onToggleMemberList,
 }) => {
   const { toggleAudio, toggleVideo, isAudioMuted, isVideoMuted } = useMedia();
-  const { activeServer } = useServer();
   const { markAllRead } = useInbox();
+
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
+  const mod = isMac ? '⌘' : 'Ctrl+';
 
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -50,13 +52,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen || !listRef.current) return;
+    listRef.current.querySelector('.command-item.selected')?.scrollIntoView({ block: 'nearest' });
+  }, [selectedIndex, isOpen]);
+
   const actions: ActionCommand[] = [
     {
       id: 'act-toggle-mic',
       title: isAudioMuted ? 'Unmute Microphone' : 'Mute Microphone',
       category: 'Voice & Video',
       icon: <Mic size={16} />,
-      shortcut: 'Ctrl+D',
+      shortcut: `${mod}D`,
       action: () => {
         toggleAudio();
         onClose();
@@ -67,7 +74,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       title: isVideoMuted ? 'Turn Camera On' : 'Turn Camera Off',
       category: 'Voice & Video',
       icon: <VideoIcon size={16} />,
-      shortcut: 'Ctrl+E',
+      shortcut: `${mod}E`,
       action: () => {
         toggleVideo();
         onClose();
@@ -138,7 +145,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       title: 'Open Settings (Voice, Audio, Devices)',
       category: 'System',
       icon: <Settings size={16} />,
-      shortcut: 'Ctrl+,',
+      shortcut: `${mod},`,
       action: () => {
         onClose();
         onOpenSettings();
@@ -175,6 +182,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     <div className="modal-overlay" onClick={onClose}>
       <div
         className="command-palette-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Action Command Palette"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
@@ -196,7 +206,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           </button>
         </div>
 
-        <div className="command-palette-list">
+        <div className="command-palette-list" ref={listRef}>
           {filteredActions.length > 0 ? (
             filteredActions.map((cmd, idx) => {
               const isSelected = idx === selectedIndex;
@@ -222,7 +232,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         </div>
 
         <footer className="command-palette-footer">
-          <span>Tip: Press <strong>Ctrl+K</strong> for Quick Switcher (Channels & DMs)</span>
+          <span>Tip: Press <strong>{mod}K</strong> for Quick Switcher (Channels & DMs)</span>
         </footer>
       </div>
     </div>

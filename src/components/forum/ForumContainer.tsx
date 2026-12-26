@@ -12,10 +12,10 @@ import {
   Search,
   CheckCircle2,
   MessageCircle,
-  Tag,
   ArrowLeft,
   Send,
 } from 'lucide-react';
+import { MarkdownContent } from '../chat/MarkdownContent';
 
 export const ForumContainer: React.FC = () => {
   const { activeChannel } = useServer();
@@ -35,6 +35,7 @@ export const ForumContainer: React.FC = () => {
   // Simulated replies for the active post
   const [replies, setReplies] = useState<ForumReply[]>([]);
   const [newReplyText, setNewReplyText] = useState('');
+  const [forumError, setForumError] = useState<string | null>(null);
 
   const loadPosts = async () => {
     if (!activeChannel) return;
@@ -117,14 +118,15 @@ export const ForumContainer: React.FC = () => {
         tags
       );
       setPosts((prev) => [created, ...prev]);
+      setNewTitle('');
+      setNewContent('');
+      setNewTagsInput('');
+      setForumError(null);
+      setIsCreatingPost(false);
     } catch (err) {
       console.error('[ForumContainer] Create post error:', err);
+      setForumError('Failed to create topic. Please try again.');
     }
-
-    setNewTitle('');
-    setNewContent('');
-    setNewTagsInput('');
-    setIsCreatingPost(false);
   };
 
   const handleSendReply = async (e: React.FormEvent) => {
@@ -132,32 +134,39 @@ export const ForumContainer: React.FC = () => {
     if (!newReplyText.trim() || !currentUser || !selectedPost) return;
 
     const replyText = newReplyText.trim();
-    setNewReplyText('');
+    setForumError(null);
 
     try {
       const savedReply = await ForumService.addReply(selectedPost.id, currentUser, replyText);
+      setNewReplyText('');
       setReplies((prev) => [...prev, savedReply]);
 
-      // Update reply count in local post
       setPosts((prev) =>
         prev.map((p) =>
           p.id === selectedPost.id ? { ...p, repliesCount: p.repliesCount + 1 } : p
         )
       );
+      setSelectedPost((prev) =>
+        prev && prev.id === selectedPost.id
+          ? { ...prev, repliesCount: prev.repliesCount + 1 }
+          : prev
+      );
     } catch (err) {
       console.error('[ForumContainer] Send reply error:', err);
+      setForumError('Failed to send reply. Please try again.');
     }
   };
 
   const handleToggleSolved = async (postId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    const nextSolved = !selectedPost?.isSolved;
+    const target = posts.find((p) => p.id === postId) || (selectedPost?.id === postId ? selectedPost : undefined);
+    const nextSolved = !target?.isSolved;
     await ForumService.markSolved(postId, nextSolved);
     setPosts((prev) =>
       prev.map((p) => (p.id === postId ? { ...p, isSolved: nextSolved } : p))
     );
     if (selectedPost && selectedPost.id === postId) {
-      setSelectedPost((prev) => prev ? { ...prev, isSolved: nextSolved } : null);
+      setSelectedPost((prev) => (prev ? { ...prev, isSolved: nextSolved } : null));
     }
   };
 
@@ -217,9 +226,9 @@ export const ForumContainer: React.FC = () => {
               {selectedPost.title}
             </h1>
 
-            <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-              {selectedPost.content}
-            </p>
+            <div style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
+              <MarkdownContent content={selectedPost.content} />
+            </div>
 
             <div style={{ display: 'flex', gap: 6, marginTop: 14, flexWrap: 'wrap' }}>
               {selectedPost.tags?.map((t) => (
@@ -248,12 +257,16 @@ export const ForumContainer: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                  <p style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--text-secondary)', margin: '8px 0 4px 42px' }}>
-                    {rep.content}
-                  </p>
+                  <div style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--text-secondary)', margin: '8px 0 4px 42px' }}>
+                    <MarkdownContent content={rep.content} />
+                  </div>
                 </div>
               ))}
             </div>
+
+            {forumError && (
+              <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 10 }}>{forumError}</div>
+            )}
 
             {/* Reply Input Box */}
             <form onSubmit={handleSendReply} className="forum-reply-form">

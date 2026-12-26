@@ -29,7 +29,7 @@ export const MobileSettingsSheet: React.FC<MobileSettingsSheetProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { currentUser, updateProfile, isDemoMode, logout } = useAuth();
+  const { currentUser, updateProfile, logout } = useAuth();
   const { deviceSettings, updateSettings } = useMedia();
 
   const [activeSection, setActiveSection] = useState<SettingsSection>('main');

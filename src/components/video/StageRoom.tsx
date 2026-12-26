@@ -42,8 +42,6 @@ export const StageRoom: React.FC<StageRoomProps> = ({ onOpenSettings }) => {
     isAudioMuted,
     isVideoMuted,
     isScreenSharing,
-    audioLevel,
-    localStream,
     toggleAudio,
     toggleVideo,
     toggleScreenShare,
@@ -51,7 +49,6 @@ export const StageRoom: React.FC<StageRoomProps> = ({ onOpenSettings }) => {
     lowerHand,
     setStageRole,
     inviteToStage,
-    demoteToListener,
     lowerParticipantHand,
   } = useMedia();
 

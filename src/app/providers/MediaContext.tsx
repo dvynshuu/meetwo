@@ -124,7 +124,6 @@ export const MediaProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const transportRef = useRef<ITransportAdapter | null>(null);
   const reconnectionManagerRef = useRef<ReconnectionManager | null>(null);
 
-  const lastAudioLevelUpdateRef = useRef<number>(0);
   const lastSpeakingRef = useRef<boolean>(false);
   const lastGateRef = useRef<'open' | 'attenuated'>('open');
 

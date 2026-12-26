@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Hash, User, X, Loader2 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Search, Hash, X, Loader2 } from 'lucide-react';
 import { useServer } from '../../app/providers/ServerContext';
 import { SearchService, DetailedSearchResult } from '../../lib/services/searchService';
 
@@ -9,12 +9,25 @@ interface GlobalSearchModalProps {
 }
 
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, onClose }) => {
-  const { channels, selectChannel, selectServer } = useServer();
+  const { servers, channels, allChannels, selectChannel, selectServer } = useServer();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterUser, setFilterUser] = useState('');
   const [filterChannel, setFilterChannel] = useState('');
   const [results, setResults] = useState<DetailedSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const channelPool = allChannels && allChannels.length > 0 ? allChannels : channels;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -22,18 +35,20 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
       setFilterUser('');
       setFilterChannel('');
       setResults([]);
+      setSelectedIndex(0);
       return;
     }
 
     const timer = setTimeout(async () => {
       if (!searchQuery.trim() && !filterUser.trim() && !filterChannel.trim()) {
         setResults([]);
+        setSelectedIndex(0);
         return;
       }
 
       setIsSearching(true);
       try {
-        const accessibleIds = channels.map((c) => c.id);
+        const accessibleIds = channelPool.map((c) => c.id);
         const searchResults = await SearchService.search(
           {
             query: searchQuery,
@@ -43,6 +58,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
           accessibleIds
         );
         setResults(searchResults);
+        setSelectedIndex(0);
       } catch (err) {
         console.warn('[GlobalSearch] Search failed:', err);
       } finally {
@@ -51,7 +67,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
     }, 200);
 
     return () => clearTimeout(timer);
-  }, [isOpen, searchQuery, filterUser, filterChannel, channels]);
+  }, [isOpen, searchQuery, filterUser, filterChannel, channelPool]);
 
   if (!isOpen) return null;
 
@@ -63,19 +79,51 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
       selectChannel(result.channelId);
     }
     onClose();
+    if (result.id) {
+      setTimeout(() => {
+        const el = document.getElementById(`message-${result.id}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('highlight-pulse');
+          setTimeout(() => el.classList.remove('highlight-pulse'), 2200);
+        }
+      }, 350);
+    }
   };
 
-  const getChannelName = (channelId?: string) => {
-    const ch = channels.find((c) => c.id === channelId);
-    return ch?.name || 'general';
+  const getChannelMeta = (channelId?: string) => {
+    const ch = channelPool.find((c) => c.id === channelId);
+    const srv = ch ? servers.find((s) => s.id === ch.serverId) : undefined;
+    return {
+      channelName: ch?.name || 'channel',
+      serverName: srv?.name,
+    };
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent) => {
+    if (results.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev + 1) % results.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev - 1 + results.length) % results.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSelectResult(results[selectedIndex]);
+    }
   };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
         className="modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search Messages and Discussions"
         style={{ maxWidth: 640, maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={handleInputKeyDown}
       >
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -140,49 +188,60 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
           </div>
 
           {/* Results Scroll Area */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 380, overflowY: 'auto' }}>
+          <div ref={listRef} style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 380, overflowY: 'auto' }}>
             {results.length === 0 && !isSearching && (searchQuery.trim() || filterUser.trim() || filterChannel.trim()) ? (
               <div style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--text-muted)', fontSize: 13 }}>
                 No messages match your search criteria.
               </div>
             ) : (
-              results.map((res) => (
-                <div
-                  key={`${res.type}-${res.id}`}
-                  onClick={() => handleSelectResult(res)}
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'var(--bg-surface-hover)',
-                    border: '1px solid var(--border-subtle)',
-                    cursor: 'pointer',
-                    transition: 'all var(--transition-fast)',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--border-focus)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--border-subtle)')}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
-                      <Hash size={13} style={{ color: 'var(--text-muted)' }} />
-                      <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {getChannelName(res.channelId)}
-                      </span>
-                      <span style={{ color: 'var(--text-dim)' }}>•</span>
-                      <span style={{ color: 'var(--accent)' }}>
-                        {res.authorName || res.title || 'User'}
-                      </span>
+              results.map((res, idx) => {
+                const { channelName, serverName } = getChannelMeta(res.channelId);
+                const isSelected = idx === selectedIndex;
+                return (
+                  <div
+                    key={`${res.type}-${res.id}`}
+                    onClick={() => handleSelectResult(res)}
+                    onMouseEnter={() => setSelectedIndex(idx)}
+                    role="button"
+                    tabIndex={0}
+                    style={{
+                      padding: '10px 14px',
+                      borderRadius: 'var(--radius-sm)',
+                      background: isSelected ? 'var(--surface-3)' : 'var(--surface-2)',
+                      border: `1px solid ${isSelected ? 'var(--hairline-strong)' : 'var(--hairline)'}`,
+                      cursor: 'pointer',
+                      transition: 'background-color var(--transition-fast), border-color var(--transition-fast)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                        {serverName && (
+                          <>
+                            <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>{serverName}</span>
+                            <span style={{ color: 'var(--text-dim)' }}>/</span>
+                          </>
+                        )}
+                        <Hash size={13} style={{ color: 'var(--text-muted)' }} />
+                        <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                          {channelName}
+                        </span>
+                        <span style={{ color: 'var(--text-dim)' }}>•</span>
+                        <span style={{ color: 'var(--accent)' }}>
+                          {res.authorName || res.title || 'User'}
+                        </span>
+                      </div>
+                      {res.timestamp && (
+                        <span className="tabular-nums" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          {new Date(res.timestamp).toLocaleDateString()}
+                        </span>
+                      )}
                     </div>
-                    {res.timestamp && (
-                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                        {new Date(res.timestamp).toLocaleDateString()}
-                      </span>
-                    )}
+                    <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, wordBreak: 'break-word' }}>
+                      {res.messageContent || res.subtitle}
+                    </p>
                   </div>
-                  <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, wordBreak: 'break-word' }}>
-                    {res.messageContent || res.subtitle}
-                  </p>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>

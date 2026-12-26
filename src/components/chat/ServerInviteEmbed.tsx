@@ -15,11 +15,11 @@ export const ServerInviteEmbed: React.FC<ServerInviteEmbedProps> = ({
   encodedData,
   onOpenInviteModal,
 }) => {
-  const { resolveInvite, acceptInvite, selectServer, activeServer } = useServer();
+  const { resolveInvite, selectServer, activeServer } = useServer();
   const { currentUser } = useAuth();
   const [resolved, setResolved] = useState<ResolvedInvite | null>(null);
   const [loading, setLoading] = useState(true);
-  const [joining, setJoining] = useState(false);
+  const [joining] = useState(false);
 
   useEffect(() => {
     let active = true;

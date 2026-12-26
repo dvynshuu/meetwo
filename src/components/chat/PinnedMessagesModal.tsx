@@ -3,6 +3,7 @@ import { Pin, X, CornerDownRight, Trash2 } from 'lucide-react';
 import { useChat } from '../../app/providers/ChatContext';
 import { useServer } from '../../app/providers/ServerContext';
 import { Avatar } from '../ui/Avatar';
+import { MarkdownContent } from './MarkdownContent';
 
 interface PinnedMessagesModalProps {
   isOpen: boolean;
@@ -120,7 +121,7 @@ export const PinnedMessagesModal: React.FC<PinnedMessagesModalProps> = ({
                   </div>
 
                   <div className="pinned-card-content">
-                    {msg.content}
+                    <MarkdownContent content={msg.content} />
                   </div>
 
                   {msg.attachments && msg.attachments.length > 0 && (

@@ -21,7 +21,6 @@ interface ActiveCallMetadata {
 export const ActiveCallBar: React.FC<ActiveCallBarProps> = ({ onReturnToCall }) => {
   const {
     activeRoomId,
-    participants,
     isAudioMuted,
     isVideoMuted,
     isScreenSharing,

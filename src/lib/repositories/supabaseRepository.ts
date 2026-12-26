@@ -1110,7 +1110,7 @@ export class SupabaseBookmarkRepository implements IBookmarkRepository {
 }
 
 export class SupabaseThreadRepository implements IThreadRepository {
-  async getReplies(parentMessageId: string, channelId: string): Promise<ThreadReplyItem[]> {
+  async getReplies(parentMessageId: string, _channelId: string): Promise<ThreadReplyItem[]> {
     if (!supabase) throw new ServiceError('SUPABASE_NOT_INITIALIZED', 'Supabase client is not initialized.');
 
     const { data: thread, error: threadErr } = await supabase

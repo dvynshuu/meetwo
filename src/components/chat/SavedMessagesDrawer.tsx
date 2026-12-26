@@ -5,6 +5,7 @@ import { useAuth } from '../../app/providers/AuthContext';
 import { Avatar } from '../ui/Avatar';
 import { Bookmark, Star, X, Trash2, ArrowUpRight } from 'lucide-react';
 import { useServer } from '../../app/providers/ServerContext';
+import { MarkdownContent } from './MarkdownContent';
 
 interface SavedMessagesDrawerProps {
   isOpen: boolean;
@@ -17,10 +18,19 @@ export const SavedMessagesDrawer: React.FC<SavedMessagesDrawerProps> = ({
   onClose,
   onJumpToMessage,
 }) => {
-  const { selectChannel, selectServer, channels } = useServer();
+  const { selectChannel, selectServer, channels, allChannels } = useServer();
   const { currentUser } = useAuth();
   const [bookmarks, setBookmarks] = useState<BookmarkType[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   const loadBookmarks = async () => {
     if (!currentUser) return;
@@ -51,14 +61,24 @@ export const SavedMessagesDrawer: React.FC<SavedMessagesDrawerProps> = ({
 
   const handleJump = (b: BookmarkType) => {
     if (b.message.channelId) {
-      const targetChan = channels.find((c) => c.id === b.message.channelId);
+      const pool = allChannels && allChannels.length > 0 ? allChannels : channels;
+      const targetChan = pool.find((c) => c.id === b.message.channelId);
       if (targetChan) {
         selectServer(targetChan.serverId);
       }
       selectChannel(b.message.channelId);
-    }
-    if (onJumpToMessage && b.message.channelId) {
-      onJumpToMessage(b.message.channelId, b.message.id);
+      if (onJumpToMessage) {
+        onJumpToMessage(b.message.channelId, b.message.id);
+      } else {
+        setTimeout(() => {
+          const el = document.getElementById(`message-${b.message.id}`);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.classList.add('highlight-pulse');
+            setTimeout(() => el.classList.remove('highlight-pulse'), 2200);
+          }
+        }, 350);
+      }
     }
     onClose();
   };
@@ -71,7 +91,7 @@ export const SavedMessagesDrawer: React.FC<SavedMessagesDrawerProps> = ({
           <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Saved Messages</h3>
           <span className="side-drawer-badge">{bookmarks.length}</span>
         </div>
-        <button className="icon-btn" onClick={onClose} title="Close">
+        <button className="icon-btn" onClick={onClose} title="Close" aria-label="Close saved messages">
           <X size={18} />
         </button>
       </div>
@@ -101,6 +121,7 @@ export const SavedMessagesDrawer: React.FC<SavedMessagesDrawerProps> = ({
                       style={{ width: 26, height: 26 }}
                       onClick={() => handleJump(bm)}
                       title="Jump to message in chat"
+                      aria-label="Jump to message"
                     >
                       <ArrowUpRight size={14} />
                     </button>
@@ -109,6 +130,7 @@ export const SavedMessagesDrawer: React.FC<SavedMessagesDrawerProps> = ({
                       style={{ width: 26, height: 26, color: 'var(--danger)' }}
                       onClick={() => handleRemove(bm)}
                       title="Remove bookmark"
+                      aria-label="Remove bookmark"
                     >
                       <Trash2 size={13} />
                     </button>
@@ -129,9 +151,9 @@ export const SavedMessagesDrawer: React.FC<SavedMessagesDrawerProps> = ({
                   </span>
                 </div>
 
-                <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4, margin: 0 }}>
-                  {bm.message.content}
-                </p>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.4, margin: 0 }}>
+                  <MarkdownContent content={bm.message.content} />
+                </div>
               </div>
             ))}
           </div>

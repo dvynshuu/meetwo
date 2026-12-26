@@ -33,7 +33,7 @@ export const QuickSwitcher: React.FC<QuickSwitcherProps> = ({
   onNavigateToServerChannel,
   onNavigateToServer,
 }) => {
-  const { servers, channels, allChannels, selectServer, selectChannel } = useServer();
+  const { servers, channels, allChannels, selectServer } = useServer();
   const { recentDestinations, pushNavigation } = useNavigation();
   const { conversations, friends, startConversationWithUser } = useDM();
   const { joinVoiceRoom } = useMedia();
